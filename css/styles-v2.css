@@ -274,6 +274,24 @@
     box-sizing: border-box;
 }
 
+html {
+    scroll-padding-top: 150px;
+}
+
+.anchor-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2em;
+    border-radius: var(--corner-s);
+    background: var(--dark-blue-100);
+    color: var(--dark-blue-600);
+}
+
+.anchor-link svg {
+    width: 20px;
+    height: 20px;
+}
+
 body {
     display: flex;
     flex-direction: column;
