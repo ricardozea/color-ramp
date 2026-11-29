@@ -2949,6 +2949,9 @@ function openExportModal(collection) {
   newFormatSelect.addEventListener('change', generateAndDisplayJson);
 
   newCopyBtn.onclick = () => {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'copy_json_click', { 'color_mode': 'hsl' });
+    }
     textarea.select();
     navigator.clipboard.writeText(textarea.value).then(() => {
       // Store original button content
