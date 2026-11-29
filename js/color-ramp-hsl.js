@@ -2971,7 +2971,8 @@ function openExportModal(collection) {
 
       showToast('JSON copied to clipboard!', newCopyBtn);
     }).catch(err => {
-      alert('Failed to copy JSON');
+      console.error('Failed to copy JSON: ', err);
+      alert('Failed to copy JSON. Please copy it manually.');
     });
   };
 
