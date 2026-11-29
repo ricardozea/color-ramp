@@ -46,6 +46,9 @@ Future improvements:
 Error toast
 Warning toast
 
+Server
+npm start
+
 
 
 
