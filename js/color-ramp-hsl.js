@@ -383,7 +383,7 @@ function parseRgbInput(input) {
  * @param {boolean} isDefault - Whether this ramp is the default for the UI.
  * @returns {Object} - A ramp object where keys are scales and values are tinycolor objects.
  */
-function generateLightRamp(baseColor, baseScale, isDefault) {
+function generateLightRamp(baseColor, baseScale) {
   let ramp = {};
   const baseHsl = baseColor.toHsl();
 
@@ -402,8 +402,6 @@ function generateLightRamp(baseColor, baseScale, isDefault) {
 
   // Generate the ramp by adjusting lightness
   SCALES.forEach(scale => {
-    const scaleIndex = SCALES.indexOf(scale);
-    const baseIndex = SCALES.indexOf(baseScale);
 
     if (scale === baseScale) {
       ramp[scale] = baseColor;
@@ -437,7 +435,7 @@ function generateLightRamp(baseColor, baseScale, isDefault) {
  * @param {boolean} isDefault - Whether this ramp is the default for the UI.
  * @returns {Object} - A ramp object with tinycolor objects.
  */
-function generateDarkRamp(baseColor, baseScale, isDefault) {
+function generateDarkRamp(baseColor, baseScale) {
   let ramp = {};
   const baseHsl = baseColor.toHsl();
 
@@ -482,16 +480,11 @@ function generateDarkRamp(baseColor, baseScale, isDefault) {
 // Initialize the app when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
 
-  let currentLightRamp = {}; // Initialize as empty objects
-  let currentDarkRamp = {};
 
   // Get references to DOM elements
   const colorInput = document.getElementById('colorInput');
   const colorPreview = document.getElementById('colorPreview');
-  const lightRampContainer = document.getElementById('lightRamp');
-  const darkRampContainer = document.getElementById('darkRamp');
   const modeToggle = document.getElementById('defaultRampToggle');
-  const pageTitle = document.querySelector('h1'); // Get the H1 element
 
   // Set up event listeners
   colorInput.addEventListener('input', debounce(() => {
@@ -2050,7 +2043,6 @@ function forceDarkModeDistinctness(lightRamp, darkRamp) {
 
     // If this exact color exists in light mode, darken it significantly
     if (lightModeColors[darkHex]) {
-      const matchingLightScale = lightModeColors[darkHex];
 
       // Darken by a significant amount based on scale
       const hsl = darkColor.toHsl();
@@ -2084,18 +2076,6 @@ function forceDarkModeDistinctness(lightRamp, darkRamp) {
 
   // First, ensure minimum lightness differences between adjacent scales
   // This is especially important for darker scales (50-400)
-  const minLightnessDifferences = {
-    '50_100': 0.07,  // Minimum difference between 50 and 100
-    '100_200': 0.07, // Minimum difference between 100 and 200
-    '200_300': 0.08, // Minimum difference between 200 and 300
-    '300_400': 0.08, // Minimum difference between 300 and 400
-    '400_500': 0.09, // Minimum difference between 400 and 500
-    '500_600': 0.09, // Minimum difference between 500 and 600
-    '600_700': 0.09, // Minimum difference between 600 and 700
-    '700_800': 0.08, // Minimum difference between 700 and 800
-    '800_900': 0.07, // Minimum difference between 800 and 900
-    '900_950': 0.05  // Minimum difference between 900 and 950
-  };
 
   // Get the base hue to check if this is a green color
   let isGreen = false;
@@ -2496,7 +2476,7 @@ function renderCollections() {
     return bTime - aTime;
   });
 
-  collectionsForRender.forEach((collection, index) => {
+  collectionsForRender.forEach((collection) => {
     // Check if this collection is active
     const activeCollectionId = getActiveCollectionId();
     const isActive = activeCollectionId === collection.id;
@@ -2549,9 +2529,6 @@ function renderCollections() {
     const checkboxClass = isActive ? 'btn-activate-collection active' : 'btn-activate-collection';
 
     // Truncate collection name for badge if needed
-    const badgeCollectionName = collection.name.length > 30
-      ? collection.name.substring(0, 30) + '...'
-      : collection.name;
 
     // Truncate collection name for display if needed
     const displayCollectionName = collection.name.length > 25
@@ -2950,13 +2927,12 @@ function openExportModal(collection) {
 
   newCopyBtn.onclick = () => {
     if (typeof window.gtag === 'function') {
-      window.gtag('event', 'copy_json_click', { 'color_mode': 'hsl' });
+      window.gtag('event', 'copy_json_click', { 'color_mode': 'hsl', 'debug_mode': true });
     }
     textarea.select();
     navigator.clipboard.writeText(textarea.value).then(() => {
       // Store original button content
       const originalHTML = newCopyBtn.innerHTML;
-      const originalText = newCopyBtn.textContent.trim();
 
       // Change button text and icon
       newCopyBtn.innerHTML = '🗸 Copied!';
@@ -3069,7 +3045,7 @@ const modalStack = [];
 function closeTopModal() {
   if (modalStack.length === 0) return;
 
-  const { modal, closeFn } = modalStack[modalStack.length - 1];
+  const { closeFn } = modalStack[modalStack.length - 1];
   closeFn();
 
   // Only remove modal-open class when all modals are closed
@@ -4068,7 +4044,6 @@ function importCollections(jsonString) {
 
     // Get existing collections
     const existingData = getCollections();
-    const existingIds = new Set(existingData.collections.map(c => c.id));
     const existingNames = new Map(existingData.collections.map(c => [c.name.toLowerCase(), c.id]));
     let importCount = 0;
     let duplicateFound = false;

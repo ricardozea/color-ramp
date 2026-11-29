@@ -13,13 +13,6 @@ const SCALES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 // One-time animation flag for swatches on initial page load
 let hasAnimatedSwatches = false;
 
-function getAccessibleColor(bgColor) {
-  let color = new Color(bgColor);
-  const white = new Color('white');
-  const black = new Color('black');
-  let ratio = color.contrast(white, 'WCAG21');
-  return ratio >= 4.5 ? 'white' : 'black';
-}
 
 // ---- Helpers ----
 function wcagRatio(c1, c2) {
@@ -599,7 +592,6 @@ function updateAll() {
     root.setProperty('--boost-box-active-bg', dark400);
 
     const light200 = processedLightRamp['200'].bg.toString({ format: 'hex' });
-    const light300 = processedLightRamp['300'].bg.toString({ format: 'hex' });
     const dark100 = processedDarkRamp['100'].bg.toString({ format: 'hex' });
     const dark300 = processedDarkRamp['300'].bg.toString({ format: 'hex' });
     const dark700 = processedDarkRamp['700'].bg.toString({ format: 'hex' });
@@ -667,21 +659,6 @@ function updateAll() {
   }
 }
 
-function findClosestScale(baseColor, processedRamp) {
-    let closestScale = null;
-    let minDiff = Infinity;
-    const baseColorForCompare = baseColor.to('srgb');
-
-    Object.keys(processedRamp).forEach(scale => {
-        const rampColor = processedRamp[scale].bg; // Compare against the final background color
-        const diff = baseColorForCompare.deltaE(rampColor, '2000');
-        if (diff < minDiff) {
-            minDiff = diff;
-            closestScale = scale;
-        }
-    });
-    return closestScale;
-}
 
 // ---- Init ----
 window.addEventListener('DOMContentLoaded', () => {
@@ -1511,13 +1488,12 @@ function openExportModalWithCollection(collection) {
 
   newCopyBtn.onclick = () => {
     if (typeof window.gtag === 'function') {
-      window.gtag('event', 'copy_json_click', { 'color_mode': 'oklch' });
+      window.gtag('event', 'copy_json_click', { 'color_mode': 'oklch', 'debug_mode': true });
     }
     textarea.select();
     navigator.clipboard.writeText(textarea.value).then(() => {
       // Store original button content
       const originalHTML = newCopyBtn.innerHTML;
-      const originalText = newCopyBtn.textContent.trim();
 
       // Change button text and icon
       newCopyBtn.innerHTML = '🗸 Copied!';
@@ -2331,7 +2307,6 @@ function initCollectionsCrudModals() {
       }
 
       const existingData = getCollections();
-      const existingIds = new Set(existingData.collections.map(c => c.id));
       const existingNames = new Map(existingData.collections.map(c => [c.name.toLowerCase(), c.id]));
       let importedCount = 0;
       let duplicateFound = false;
