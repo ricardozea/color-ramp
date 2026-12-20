@@ -797,14 +797,59 @@ function guaranteeUniqueColors(lightRamp, darkRamp) {
         newHex = newColor.toHexString();
       }
 
-      // If we still have a duplicate after max attempts, use a nuclear option
+      // If we still have a duplicate after max attempts, use a fallback
       if (seen.has(newHex)) {
         if (isGrayscale) {
-          // For grayscale, just use a random lightness
-          const newLightness = rampType === 'light' ?
-            (scaleNum <= 500 ? 0.8 + (Math.random() * 0.15) : 0.1 + (Math.random() * 0.2)) :
-            (scaleNum >= 500 ? 0.7 + (Math.random() * 0.28) : 0.1 + (Math.random() * 0.2));
-          newColor = tinycolor({ h: 0, s: 0, l: Math.min(0.985, newLightness) });
+          // For grayscale, deterministically search for the nearest unused gray within safe bounds
+          // (never random, never pure black/white, and avoiding the 46.7%-47.5% AA dead zone)
+          const targetRamp = rampType === 'light' ? lightRamp : darkRamp;
+          const idx = SCALES.indexOf(scale);
+          let lowV = 5;   // ~2% lightness (never #000000)
+          let highV = 251; // ~98.4% lightness (never #FFFFFF)
+
+          if (rampType === 'dark') {
+            if (idx > 0 && targetRamp[SCALES[idx - 1]]) {
+              lowV = Math.max(lowV, Math.round(targetRamp[SCALES[idx - 1]].toRgb().r) + 1);
+            }
+            if (idx < SCALES.length - 1 && targetRamp[SCALES[idx + 1]]) {
+              highV = Math.min(highV, Math.round(targetRamp[SCALES[idx + 1]].toRgb().r) - 1);
+            }
+          } else {
+            if (idx > 0 && targetRamp[SCALES[idx - 1]]) {
+              highV = Math.min(highV, Math.round(targetRamp[SCALES[idx - 1]].toRgb().r) - 1);
+            }
+            if (idx < SCALES.length - 1 && targetRamp[SCALES[idx + 1]]) {
+              lowV = Math.max(lowV, Math.round(targetRamp[SCALES[idx + 1]].toRgb().r) + 1);
+            }
+          }
+
+          const baseV = Math.max(lowV, Math.min(highV, Math.round(hsl.l * 255)));
+          let foundV = null;
+          const isValidGrayV = (v) => {
+            if (v < 5 || v > 251) return false;
+            if (v >= 119 && v <= 121) return false; // Avoid #777777-#797979 AA dead zone
+            const candHex = tinycolor({ r: v, g: v, b: v }).toHexString();
+            return !seen.has(candHex);
+          };
+
+          // Search within neighbor bounds first, then wider if needed
+          for (let delta = 1; delta <= 250 && foundV === null; delta++) {
+            const up = baseV + delta;
+            const down = baseV - delta;
+            if (up <= highV && isValidGrayV(up)) {
+              foundV = up;
+            } else if (down >= lowV && isValidGrayV(down)) {
+              foundV = down;
+            }
+          }
+          if (foundV === null) {
+            for (let delta = 1; delta <= 250 && foundV === null; delta++) {
+              if (isValidGrayV(baseV + delta)) foundV = baseV + delta;
+              else if (isValidGrayV(baseV - delta)) foundV = baseV - delta;
+            }
+          }
+          const finalV = foundV !== null ? foundV : baseV;
+          newColor = tinycolor({ r: finalV, g: finalV, b: finalV });
         } else {
           // Nuclear option for colored inputs
           const hueShift = 30 + (Math.random() * 60);
@@ -1381,6 +1426,15 @@ function updateColorRamps(baseColorString) {
 
   currentDarkRamp = globallyLightenDarkRamp(currentDarkRamp, isDarkModeDefault, actualDarkBaseScale);
 
+  if (isGray) {
+    currentDarkRamp = enforceMonotonicDarkGrayscaleRamp(
+      currentDarkRamp,
+      currentLightRamp,
+      isDarkModeDefault ? actualDarkBaseScale : null,
+      isDarkModeDefault ? baseColor.toHexString() : null
+    );
+  }
+
   updateRampUI('darkRamp', currentDarkRamp, DARK_MODE_TEXT_COLORS, actualDarkBaseScale, failedColors);
 
   // After first full render, prevent re-animation
@@ -1794,18 +1848,22 @@ function generateDarkRampWithExactBase(baseColor) {
   }
 
   // Create smooth lightness progression based on the base color's lightness
-  const normalizedBaseL = Math.max(0.1, Math.min(0.9, baseL));
+  const normalizedBaseL = isGrayscale
+    ? Math.max(0.04, Math.min(0.94, baseL))
+    : Math.max(0.1, Math.min(0.9, baseL));
 
   // Define the lightness range for dark mode (darker at bottom, lighter at top)
   // Darkest shade (50) should be slightly lighter than light mode's darkest (0.08)
-  const minLightness = 0.10;
-  // Lightest shade (950) should be slightly lighter than light mode's lightest (0.97), but avoid pure white
-  const maxLightness = isGrayscale ? 0.985 : 0.95;
+  const minLightness = isGrayscale ? Math.min(0.08, normalizedBaseL) : 0.10;
+  // Lightest shade (950) should stay safely below pure white (#FFFFFF) even after global lightening
+  const maxLightness = isGrayscale ? 0.965 : 0.95;
 
-  // Calculate smooth progression with the base color anchored at 500
   // Calculate smooth progression with the base color anchored at its actual scale
   const basePosition = SCALES.indexOf(dynamicBaseScale);
   const totalSteps = SCALES.length - 1; // 10 steps total (0-10)
+  const curveEase = isGrayscale
+    ? (t) => 0.5 * t + 0.5 * smoothStep(t)
+    : smoothStep;
 
   // Create smooth lightness curve with base color properly positioned
   const lightnessValues = {};
@@ -1822,15 +1880,15 @@ function generateDarkRampWithExactBase(baseColor) {
       if (relativePosition <= baseRelativePosition) {
         // Below base: interpolate from min to base
         const t = baseRelativePosition > 0 ? relativePosition / baseRelativePosition : 1;
-        targetL = minLightness + (normalizedBaseL - minLightness) * smoothStep(t);
+        targetL = minLightness + (normalizedBaseL - minLightness) * curveEase(t);
       } else {
         // Above base: interpolate from base to max
         const denominator = (1 - baseRelativePosition);
         const t = denominator > 0 ? (relativePosition - baseRelativePosition) / denominator : 1;
-        targetL = normalizedBaseL + (maxLightness - normalizedBaseL) * smoothStep(t);
+        targetL = normalizedBaseL + (maxLightness - normalizedBaseL) * curveEase(t);
       }
 
-      lightnessValues[scale] = Math.max(0.001, Math.min(0.999, targetL));
+      lightnessValues[scale] = Math.max(0.02, Math.min(0.985, targetL));
     }
   });
 
@@ -1869,14 +1927,13 @@ function generateDarkRampWithExactBase(baseColor) {
       let adjustedColor = color.clone();
 
       if (isGrayscale) {
-        // For grayscale colors, ONLY adjust lightness, never saturation
-        // Determine if we need to lighten or darken
+        // For grayscale colors, ONLY nudge lightness just enough to clear the AA dead zone (#777-#797979)
         if (blackContrast > whiteContrast) {
-          // Better contrast with black text, so lighten the background
-          adjustedL = Math.min(0.985, adjustedL + 0.1);
+          // Better contrast with black text, so nudge slightly lighter
+          adjustedL = Math.min(0.98, Math.max(adjustedL + 0.015, 0.48));
         } else {
-          // Better contrast with white text, so darken the background
-          adjustedL = Math.max(0.10, adjustedL - 0.1);
+          // Better contrast with white text, so nudge slightly darker
+          adjustedL = Math.max(0.04, Math.min(adjustedL - 0.015, 0.46));
         }
         adjustedColor = tinycolor({ h: 0, s: 0, l: adjustedL });
       } else {
@@ -2032,6 +2089,53 @@ function forceDarkModeDistinctness(lightRamp, darkRamp) {
     if (!lightRamp[scale]) return;
     lightModeColors[lightRamp[scale].toHexString()] = scale;
   });
+
+  // For pure grayscale ramps, use gentle neighbor-aware nudging instead of large 15%-20% drops
+  // so monotonic lightness progression is preserved.
+  const isGrayscaleRamp = SCALES.every(scale => !darkRamp[scale] || darkRamp[scale].toHsl().s < 0.05);
+  if (isGrayscaleRamp) {
+    const usedHexes = new Set(Object.keys(lightModeColors));
+    const sortedScales = [...SCALES].sort((a, b) => parseInt(a) - parseInt(b));
+
+    sortedScales.forEach((scale, idx) => {
+      if (!darkRamp[scale]) return;
+      const curV = Math.round(darkRamp[scale].toRgb().r);
+      const hex = darkRamp[scale].toHexString();
+      if (!usedHexes.has(hex)) {
+        usedHexes.add(hex);
+        return;
+      }
+
+      const prevV = idx > 0 && darkRamp[sortedScales[idx - 1]]
+        ? Math.round(darkRamp[sortedScales[idx - 1]].toRgb().r) + 1
+        : 5;
+      const nextV = idx < sortedScales.length - 1 && darkRamp[sortedScales[idx + 1]]
+        ? Math.round(darkRamp[sortedScales[idx + 1]].toRgb().r) - 1
+        : 251;
+
+      let chosenV = curV;
+      for (let delta = 1; delta <= 40; delta++) {
+        const candidates = [curV + delta, curV - delta];
+        let matched = false;
+        for (const v of candidates) {
+          if (v >= prevV && v <= nextV && v >= 5 && v <= 251 && !(v >= 119 && v <= 121)) {
+            const candHex = tinycolor({ r: v, g: v, b: v }).toHexString();
+            if (!usedHexes.has(candHex)) {
+              chosenV = v;
+              matched = true;
+              break;
+            }
+          }
+        }
+        if (matched) break;
+      }
+
+      const newColor = tinycolor({ r: chosenV, g: chosenV, b: chosenV });
+      darkRamp[scale] = newColor;
+      usedHexes.add(newColor.toHexString());
+    });
+    return;
+  }
 
   // First pass: Check each dark mode color against all light mode colors
   // and darken any that match or are too similar
@@ -2193,8 +2297,8 @@ function forceDarkModeDistinctness(lightRamp, darkRamp) {
       attempts++;
       safetyAdjustments++;
 
-      // Darken by a smaller amount each time
-      const hsl = darkColor.toHsl();
+      // Darken by a smaller amount each time (read current color, not stale initial darkColor)
+      const hsl = darkRamp[scale].toHsl();
       const newLightness = Math.max(0.05, hsl.l - 0.05);
       const newColor = tinycolor({ h: hsl.h, s: hsl.s, l: newLightness });
 
@@ -2222,37 +2326,20 @@ function ensureDarkMode950IsLightest(darkRamp) {
   let l900 = darkRamp['900'].toHsl().l;
   let l950 = darkRamp['950'].toHsl().l;
 
-  // Ensure 900 is at least 90% lightness
-  if (l900 < 0.90) {
-    // Get the HSL values of the 900 color
+  // Ensure 900 is between 90% and 95% lightness so 950 has room without exceeding 1.0
+  // (tinycolor interprets l > 1 as a percentage 0-100, which would wrap 1.01 to 1.01%!)
+  if (l900 < 0.90 || l900 > 0.95) {
     const hsl900 = darkRamp['900'].toHsl();
-
-    // Set to at least 90% lightness
-    const newLightness900 = Math.max(0.90, l900);
-
-    // Create a new color with the adjusted lightness
-    const newColor900 = tinycolor({ h: hsl900.h, s: hsl900.s, l: newLightness900 });
-
-    // Replace the 900 color with the lighter version
-    darkRamp['900'] = newColor900;
-
-    // Update the lightness value for later use
+    const newLightness900 = Math.max(0.90, Math.min(0.95, l900));
+    darkRamp['900'] = tinycolor({ h: hsl900.h, s: hsl900.s, l: newLightness900 });
     l900 = newLightness900;
   }
 
-  // Ensure 950 is at least 95% lightness and lighter than 900
-  if (l950 < 0.95 || l950 <= l900) {
-    // Get the HSL values of the 950 color
+  // Ensure 950 is at least 95% lightness, lighter than 900, and strictly below pure white (<= 0.985)
+  if (l950 < 0.95 || l950 <= l900 || l950 > 0.985) {
     const hsl950 = darkRamp['950'].toHsl();
-
-    // Set to at least 95% lightness and 5% lighter than 900
-    const newLightness950 = Math.max(0.95, l900 + 0.05);
-
-    // Create a new color with the adjusted lightness
-    const newColor950 = tinycolor({ h: hsl950.h, s: hsl950.s, l: newLightness950 });
-
-    // Replace the 950 color with the lighter version
-    darkRamp['950'] = newColor950;
+    const newLightness950 = Math.min(0.985, Math.max(0.95, l900 + 0.03));
+    darkRamp['950'] = tinycolor({ h: hsl950.h, s: hsl950.s, l: newLightness950 });
   }
 
   // Check all scales to ensure proper progression from dark to light
@@ -2272,26 +2359,159 @@ function ensureDarkMode950IsLightest(darkRamp) {
 
     // In dark mode with reversed processing, current scale should be lighter than next
     if (currentL <= nextL) {
-
-      // Calculate minimum lightness difference based on scale distance
-      const scaleDistance = Math.abs(parseInt(currentScale) - parseInt(nextScale));
-      const minDifference = Math.max(0.03, scaleDistance / 100); // At least 3% difference
-
-      // Make the next scale darker than current
-      const newLightness = Math.max(0.05, nextL - minDifference);
-
-      // Get the HSL values of the next color
+      const minDifference = 0.03; // At least 3% darker than the lighter neighbor
+      const newLightness = Math.max(0.02, currentL - minDifference);
       const hsl = darkRamp[nextScale].toHsl();
-
-      // Create a new color with the adjusted lightness
-      const newColor = tinycolor({ h: hsl.h, s: hsl.s, l: newLightness });
-
-      // Replace the next color with the darker version
-      darkRamp[nextScale] = newColor;
-
-      // Debug: Log adjusted lightness values
+      darkRamp[nextScale] = tinycolor({ h: hsl.h, s: hsl.s, l: newLightness });
     }
   }
+}
+
+/**
+ * Guarantees that a grayscale Dark Mode ramp has:
+ * 1. Strict monotonic lightness progression from 50 (darkest) to 950 (lightest)
+ * 2. Smooth spacing with no sudden jumps or inversions
+ * 3. Every shade unique (no duplicates within darkRamp or with lightRamp)
+ * 4. WCAG 2.2 AA/AAA contrast (>= 4.5:1 against #0D0D0D or #FFFFFF) for every non-pinned shade
+ * 5. No pure #000000 or #FFFFFF endpoints
+ * 6. Exact preservation of the pinned base color when Dark Mode is default
+ */
+function enforceMonotonicDarkGrayscaleRamp(darkRamp, lightRamp, pinnedScale = null, pinnedHex = null) {
+  const MIN_V = 5;   // #050505 (~2% lightness, never #000000)
+  const MAX_V = 251; // #fbfbfb (~98.4% lightness, never #FFFFFF)
+  const MIN_GAP = 6; // Minimum RGB channel step (~2.4% lightness) for smooth distinct steps
+
+  const lightHexes = new Set();
+  if (lightRamp) {
+    SCALES.forEach(scale => {
+      if (lightRamp[scale]) lightHexes.add(lightRamp[scale].toHexString());
+    });
+  }
+
+  const pinnedIdx = pinnedScale ? SCALES.indexOf(pinnedScale) : -1;
+  const pinnedV = (pinnedIdx !== -1 && pinnedHex)
+    ? Math.round(tinycolor(pinnedHex).toRgb().r)
+    : null;
+
+  const vals = SCALES.map(scale => {
+    if (!darkRamp[scale]) return MIN_V;
+    return Math.max(MIN_V, Math.min(MAX_V, Math.round(darkRamp[scale].toRgb().r)));
+  });
+
+  if (pinnedIdx !== -1 && pinnedV !== null) {
+    vals[pinnedIdx] = pinnedV;
+  }
+
+  // Ensure monotonic increasing order around pinnedIdx (if present) or across the whole ramp
+  const enforceSegment = (startIdx, endIdx, lowV, highV) => {
+    const count = endIdx - startIdx + 1;
+    if (count <= 0) return;
+
+    // Check if existing values already form a clean, strictly increasing sequence within [lowV, highV]
+    let valid = true;
+    for (let i = startIdx; i <= endIdx; i++) {
+      if (vals[i] < lowV || vals[i] > highV) {
+        valid = false;
+        break;
+      }
+      if (i > startIdx && vals[i] - vals[i - 1] < MIN_GAP) {
+        valid = false;
+        break;
+      }
+    }
+
+    if (!valid) {
+      // Smoothly interpolate across the segment
+      if (count === 1) {
+        vals[startIdx] = Math.round((lowV + highV) / 2);
+      } else {
+        for (let k = 0; k < count; k++) {
+          const t = k / (count - 1);
+          vals[startIdx + k] = Math.round(lowV + (highV - lowV) * t);
+        }
+      }
+    }
+  };
+
+  if (pinnedIdx !== -1 && pinnedV !== null) {
+    // Segment below pinned base (50 .. pinnedIdx - 1), evenly spaced from lowAnchor up to pinnedV
+    if (pinnedIdx > 0) {
+      const lowAnchor = Math.max(MIN_V, Math.min(24, pinnedV - pinnedIdx * 20));
+      const stepDown = (pinnedV - lowAnchor) / pinnedIdx;
+      const highBound = Math.max(lowAnchor, Math.round(pinnedV - stepDown));
+      enforceSegment(0, pinnedIdx - 1, lowAnchor, highBound);
+    }
+    // Segment above pinned base (pinnedIdx + 1 .. 950), evenly spaced from pinnedV up to highAnchor
+    if (pinnedIdx < SCALES.length - 1) {
+      const stepsAbove = SCALES.length - 1 - pinnedIdx;
+      const highAnchor = Math.min(MAX_V, 248);
+      const stepUp = (highAnchor - pinnedV) / stepsAbove;
+      const lowBound = Math.min(highAnchor, Math.round(pinnedV + stepUp));
+      enforceSegment(pinnedIdx + 1, SCALES.length - 1, lowBound, highAnchor);
+    }
+  } else {
+    // No pinned base in dark ramp; enforce entire ramp from darkest to lightest
+    const lowBound = Math.max(MIN_V, Math.min(24, vals[0]));
+    const highBound = Math.max(242, Math.min(MAX_V, vals[SCALES.length - 1]));
+    enforceSegment(0, SCALES.length - 1, lowBound, highBound);
+  }
+
+  // Final pass: resolve any AA dead-zone (#777777-#797979) or Light/Dark duplicates
+  // strictly within each shade's neighbor interval (prevV + 1 .. nextV - 1)
+  const usedHexes = new Set(lightHexes);
+  if (pinnedIdx !== -1 && pinnedHex) {
+    usedHexes.add(pinnedHex);
+  }
+
+  const isAcceptable = (v) => {
+    if (v < MIN_V || v > MAX_V) return false;
+    if (v >= 119 && v <= 121) return false; // AA dead zone (< 4.5:1 against both #0D0D0D and #FFFFFF)
+    const hex = tinycolor({ r: v, g: v, b: v }).toHexString();
+    return !usedHexes.has(hex);
+  };
+
+  for (let i = 0; i < SCALES.length; i++) {
+    if (i === pinnedIdx) continue;
+
+    const minAllowed = i > 0 ? vals[i - 1] + 1 : MIN_V;
+    const maxAllowed = i < SCALES.length - 1 ? vals[i + 1] - 1 : MAX_V;
+
+    let v = Math.max(minAllowed, Math.min(maxAllowed, vals[i]));
+    if (!isAcceptable(v)) {
+      let chosen = null;
+      for (let delta = 1; delta <= maxAllowed - minAllowed; delta++) {
+        if (v + delta <= maxAllowed && isAcceptable(v + delta)) {
+          chosen = v + delta;
+          break;
+        }
+        if (v - delta >= minAllowed && isAcceptable(v - delta)) {
+          chosen = v - delta;
+          break;
+        }
+      }
+      if (chosen !== null) {
+        v = chosen;
+      }
+    }
+
+    vals[i] = v;
+    usedHexes.add(tinycolor({ r: v, g: v, b: v }).toHexString());
+  }
+
+  const result = {};
+  SCALES.forEach((scale, i) => {
+    if (i === pinnedIdx && pinnedHex) {
+      result[scale] = tinycolor(pinnedHex);
+    } else {
+      const v = vals[i];
+      result[scale] = tinycolor({ r: v, g: v, b: v });
+    }
+    const blackContrast = calculateContrastRatio(result[scale], tinycolor('#0D0D0D'));
+    const whiteContrast = calculateContrastRatio(result[scale], tinycolor('#FFFFFF'));
+    DARK_MODE_TEXT_COLORS[scale] = blackContrast > whiteContrast ? '#0D0D0D' : '#FFFFFF';
+  });
+
+  return result;
 }
 
 // ---- Collections Logic ----
