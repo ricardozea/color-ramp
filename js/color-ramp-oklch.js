@@ -491,34 +491,7 @@ function normalizeColorInput(rawInput) {
 function updateAll() {
   const input = document.getElementById('colorInput');
   const preview = document.getElementById('colorPreview');
-  let colorValue = input.value;
   const colorValue = normalizeColorInput(input.value);
-
-  // If input is empty, default to black
-  if (!colorValue || colorValue.trim() === '') {
-    colorValue = 'black';
-  } else {
-    // Pre-process input to be more forgiving
-    colorValue = colorValue.trim();
-
-    // Check for 6-digit hex without #
-    if (/^[0-9a-fA-F]{6}$/.test(colorValue)) {
-      colorValue = '#' + colorValue;
-    }
-    // Check for 3-digit hex without #
-    else if (/^[0-9a-fA-F]{3}$/.test(colorValue)) {
-      // Convert 3-digit hex to 6-digit
-      colorValue = '#' + colorValue.split('').map(c => c + c).join('');
-    }
-    // For flexible RGB formats like '255, 10, 20' or '255 10 20'.
-    else if (/^(\d{1,3}(,\s*|\s+)){2}\d{1,3}$/.test(colorValue)) {
-      colorValue = `rgb(${colorValue})`;
-    }
-    // Only use parseRgbInput if it doesn't look like a hex value
-    else if (!/^#?[0-9a-fA-F]{3,6}$/.test(colorValue)) {
-      colorValue = parseRgbInput(colorValue);
-    }
-  }
 
   let color;
   try {
@@ -1823,37 +1796,20 @@ window.addEventListener('DOMContentLoaded', () => {
           // If a pending color was stored (user clicked Add Current Color with no collections),
           // auto-add it to the newly created collection
           if (window.__pendingAddColor) {
-            let rawUserInput = window.__pendingAddColor;
-            if (/^[0-9A-Fa-f]{6}$/.test(rawUserInput)) {
-              rawUserInput = '#' + rawUserInput;
+            const resolved = resolveColorForCollection(window.__pendingAddColor);
+            if (resolved) {
+              const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
+              const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
+              newCollection.colors.push({
+                id: generateId(),
+                name: resolved.name,
+                base: resolved.hex,
+                vibrancy: parseInt(currentVibrancy, 10),
+                defaultMode: currentDefaultMode
+              });
             }
-            const processedColor = parseRgbInput(rawUserInput);
-            const colorName = getAutoColorName(processedColor);
-            let currentBaseColor;
-            try {
-              currentBaseColor = new Color(processedColor).toString({ format: "hex" });
-            } catch (e) {
-              if (!processedColor.startsWith('#') && /^[0-9A-Fa-f]{6}$/.test(processedColor)) {
-                currentBaseColor = '#' + processedColor;
-              }
-            }
-            if (currentBaseColor) {
-              const resolved = resolveColorForCollection(window.__pendingAddColor);
-              if (resolved) {
-                const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
-                const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
-                newCollection.colors.push({
-                  id: generateId(),
-                  name: colorName,
-                  base: currentBaseColor,
-                  name: resolved.name,
-                  base: resolved.hex,
-                  vibrancy: parseInt(currentVibrancy, 10),
-                  defaultMode: currentDefaultMode
-                });
-              }
-              window.__pendingAddColor = null;
-            }
+            window.__pendingAddColor = null;
+          }
 
             data.collections.push(newCollection);
 
@@ -2515,64 +2471,43 @@ window.addEventListener('DOMContentLoaded', () => {
       const collection = activeCollectionId && validCollections.find(c => c.id === activeCollectionId)
         ? validCollections.find(c => c.id === activeCollectionId)
         : validCollections[0];
-      let rawUserInput = document.getElementById('colorInput').value.trim();
       const rawUserInput = document.getElementById('colorInput').value.trim();
       const resolved = resolveColorForCollection(rawUserInput);
 
-      // Handle hex values that might be missing the # prefix
-      if (/^[0-9A-Fa-f]{6}$/.test(rawUserInput)) {
-        rawUserInput = '#' + rawUserInput;
+      if (!resolved) {
+        const msg = 'Invalid color format. Please use a valid color name, hex, rgb, or hsl value.';
+        if (window.appToast?.error) {
+          window.appToast.error(msg);
+        } else {
+          showToast(msg, addColorShortcutBtn);
+        }
+        return;
       }
 
-      const processedColor = parseRgbInput(rawUserInput);
-      const colorName = getAutoColorName(processedColor);
-      let currentBaseColor;
+      const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
+      const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
 
-      try {
-        currentBaseColor = new Color(processedColor).toString({ format: "hex" });
-      } catch (e) {
-        // If parsing fails, try adding # prefix if it's missing
-        if (!processedColor.startsWith('#') && /^[0-9A-Fa-f]{6}$/.test(processedColor)) {
-          currentBaseColor = '#' + processedColor;
-          if (!resolved) {
-            const msg = 'Invalid color format. Please use a valid color name, hex, rgb, or hsl value.';
-            if (window.appToast?.error) {
-              window.appToast.error(msg);
-            } else {
-              // If we still can't parse it, show an error and return
-              showToast('Invalid color format. Please use a valid color name, hex, rgb, or hsl value.');
-              return;
-              showToast(msg, addColorShortcutBtn);
-            }
-            return;
-          }
+      collection.colors.push({
+        id: generateId(),
+        name: resolved.name,
+        base: resolved.hex, // Save the normalized 6-digit hex value
+        vibrancy: parseInt(currentVibrancy, 10),
+        defaultMode: currentDefaultMode
+      });
+      saveCollections(data);
+      renderCollections();
 
-          const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
-          const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
+      // Truncate collection name if needed
+      const displayName = collection.name.length > 30
+        ? collection.name.substring(0, 30) + '...'
+        : collection.name;
 
-          collection.colors.push({
-            id: generateId(),
-            name: colorName,
-            base: currentBaseColor, // Save the consistent hex value
-            name: resolved.name,
-            base: resolved.hex, // Save the normalized 6-digit hex value
-            vibrancy: parseInt(currentVibrancy, 10),
-            defaultMode: currentDefaultMode
-          });
-          saveCollections(data);
-          renderCollections();
-
-          // Truncate collection name if needed
-          const displayName = collection.name.length > 30
-            ? collection.name.substring(0, 30) + '...'
-            : collection.name;
-
-          if (window.appToast) {
-            window.appToast.success(`Color added to collection "${displayName}"`);
-          } else if (window.showAppToast) {
-            window.showAppToast(`Color added to collection "${displayName}"`);
-          }
-        });
+      if (window.appToast) {
+        window.appToast.success(`Color added to collection "${displayName}"`);
+      } else if (window.showAppToast) {
+        window.showAppToast(`Color added to collection "${displayName}"`);
+      }
+    });
   }
 
   // Handle clicks inside the collections container (delegated events)
@@ -2586,47 +2521,26 @@ window.addEventListener('DOMContentLoaded', () => {
 
       // Add Current Color to Collection
       if (e.target.classList.contains('btn-add-color')) {
-        let rawUserInput = document.getElementById('colorInput').value.trim();
         const rawUserInput = document.getElementById('colorInput').value.trim();
         const resolved = resolveColorForCollection(rawUserInput);
 
-        // Handle hex values that might be missing the # prefix
-        if (/^[0-9A-Fa-f]{6}$/.test(rawUserInput)) {
-          rawUserInput = '#' + rawUserInput;
+        if (!resolved) {
+          const msg = 'Invalid color format. Please use a valid color name, hex, rgb, or hsl value.';
+          if (window.appToast?.error) {
+            window.appToast.error(msg);
+          } else {
+            showToast(msg, e.target);
+          }
+          return;
         }
 
-        const processedColor = parseRgbInput(rawUserInput);
-        const colorName = getAutoColorName(processedColor);
-        let currentBaseColor;
+        const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
+        const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
 
-        try {
-          currentBaseColor = new Color(processedColor).toString({ format: "hex" });
-        } catch (e) {
-          // If parsing fails, try adding # prefix if it's missing
-          if (!processedColor.startsWith('#') && /^[0-9A-Fa-f]{6}$/.test(processedColor)) {
-            currentBaseColor = '#' + processedColor;
-            if (!resolved) {
-              const msg = 'Invalid color format. Please use a valid color name, hex, rgb, or hsl value.';
-              if (window.appToast?.error) {
-                window.appToast.error(msg);
-              } else {
-                // If we still can't parse it, show an error and return
-                showToast('Invalid color format. Please use a valid color name, hex, rgb, or hsl value.');
-                return;
-                showToast(msg, e.target);
-              }
-              return;
-            }
-
-            const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
-            const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
-
-            const newColor = {
-              id: `color-${Date.now()}`,
-              name: colorName,
-              base: currentBaseColor,
-              name: resolved.name,
-              base: resolved.hex,
+        const newColor = {
+          id: `color-${Date.now()}`,
+          name: resolved.name,
+          base: resolved.hex,
               vibrancy: currentVibrancy,
               defaultMode: currentDefaultMode,
             };
