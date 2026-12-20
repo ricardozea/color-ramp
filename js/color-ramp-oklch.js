@@ -1,6 +1,6 @@
 import Color from "https://cdn.jsdelivr.net/npm/colorjs.io/dist/color.js";
 // Module version marker for cache-busting verification
-try { window.__OKLCH_MODULE_VERSION__ = '1.2.0'; } catch(e) {}
+try { window.__OKLCH_MODULE_VERSION__ = '1.2.0'; } catch (e) { }
 /* Color Ramp - using Color.js for OKLCH color space
    Author: Ricardo Zea - Sr. Web/Product Designer
    https://ricardozea.design
@@ -22,50 +22,50 @@ function wcagRatio(c1, c2) {
 }
 
 function ensureAccessible(bgRaw) {
-    // CRITICAL FIX: First, clip the raw color to the sRGB gamut.
-    // All subsequent calculations MUST use this "safe" color.
-    let bg = bgRaw.to('srgb');
+  // CRITICAL FIX: First, clip the raw color to the sRGB gamut.
+  // All subsequent calculations MUST use this "safe" color.
+  let bg = bgRaw.to('srgb');
 
-    const black = new Color("#0D0D0D");
-    const white = new Color("#FFFFFF");
+  const black = new Color("#0D0D0D");
+  const white = new Color("#FFFFFF");
 
-    // Determine the best text color and initial ratio against the safe color.
-    let ratioBlack = wcagRatio(bg, black);
-    let ratioWhite = wcagRatio(bg, white);
-    let text = ratioBlack >= ratioWhite ? black : white;
-    let ratio = Math.max(ratioBlack, ratioWhite);
+  // Determine the best text color and initial ratio against the safe color.
+  let ratioBlack = wcagRatio(bg, black);
+  let ratioWhite = wcagRatio(bg, white);
+  let text = ratioBlack >= ratioWhite ? black : white;
+  let ratio = Math.max(ratioBlack, ratioWhite);
 
-    // If it fails, nudge the safe color's lightness until it passes.
-    if (ratio < 4.5) {
-        const oklch = bg.to("oklch");
-        const targetL = text.equals(black) ? 1 : 0; // if black text is better, move bg towards white, else towards black.
+  // If it fails, nudge the safe color's lightness until it passes.
+  if (ratio < 4.5) {
+    const oklch = bg.to("oklch");
+    const targetL = text.equals(black) ? 1 : 0; // if black text is better, move bg towards white, else towards black.
 
-        for (let i = 0; i < 20 && ratio < 4.5; i++) {
-            oklch.l += (targetL - oklch.l) * 0.1; // Nudge 10%
+    for (let i = 0; i < 20 && ratio < 4.5; i++) {
+      oklch.l += (targetL - oklch.l) * 0.1; // Nudge 10%
 
-            // Create the new nudged color
-            let nudgedBg = new Color("oklch", [oklch.l, oklch.c, oklch.h]);
+      // Create the new nudged color
+      let nudgedBg = new Color("oklch", [oklch.l, oklch.c, oklch.h]);
 
-            // IMPORTANT: Clip the *nudged* color as well before re-calculating!
-            bg = nudgedBg.to('srgb');
+      // IMPORTANT: Clip the *nudged* color as well before re-calculating!
+      bg = nudgedBg.to('srgb');
 
-            // Re-evaluate both text colors against the new safe color
-            ratioBlack = wcagRatio(bg, black);
-            ratioWhite = wcagRatio(bg, white);
+      // Re-evaluate both text colors against the new safe color
+      ratioBlack = wcagRatio(bg, black);
+      ratioWhite = wcagRatio(bg, white);
 
-            if (ratioBlack >= ratioWhite) {
-                text = black;
-                ratio = ratioBlack;
-            } else {
-                text = white;
-                ratio = ratioWhite;
-            }
-        }
+      if (ratioBlack >= ratioWhite) {
+        text = black;
+        ratio = ratioBlack;
+      } else {
+        text = white;
+        ratio = ratioWhite;
+      }
     }
-    return { bg, text, ratio };
+  }
+  return { bg, text, ratio };
 }
 
-function hex(color){return color && typeof color.toString === 'function' ? color.toString({format:'hex'}) : '#000000';}
+function hex(color) { return color && typeof color.toString === 'function' ? color.toString({ format: 'hex' }) : '#000000'; }
 
 // Generate a dynamic, perceptually uniform ramp.
 function generateRamp(baseColor, isLightRamp, isDefaultRamp, vibrancyBoost) {
@@ -88,26 +88,26 @@ function generateRamp(baseColor, isLightRamp, isDefaultRamp, vibrancyBoost) {
     // Use the passed vibrancyBoost if available, otherwise get it from the UI.
     const boostValue = vibrancyBoost !== undefined ? parseInt(vibrancyBoost, 10) : parseInt(document.getElementById('vibrancy-boost-select').value, 10);
     if (boostValue > 0) {
-        // Get hue angle in 0-360 range
-        const normalizedHue = ((hue % 360) + 360) % 360;
+      // Get hue angle in 0-360 range
+      const normalizedHue = ((hue % 360) + 360) % 360;
 
-        // Apply smart chroma boost with hue-specific compression
-        // Purple hues (260-330) get more compression to avoid sRGB clipping
-        let compressionFactor = 1.0;
-        if (normalizedHue >= 260 && normalizedHue <= 330) {
-          // More compression for purples (0.8-0.9)
-          compressionFactor = 0.85;
-        } else if ((normalizedHue >= 0 && normalizedHue <= 30) || (normalizedHue >= 330 && normalizedHue <= 360)) {
-          // Less compression for reds (0.9-0.95)
-          compressionFactor = 0.95;
-        }
+      // Apply smart chroma boost with hue-specific compression
+      // Purple hues (260-330) get more compression to avoid sRGB clipping
+      let compressionFactor = 1.0;
+      if (normalizedHue >= 260 && normalizedHue <= 330) {
+        // More compression for purples (0.8-0.9)
+        compressionFactor = 0.85;
+      } else if ((normalizedHue >= 0 && normalizedHue <= 30) || (normalizedHue >= 330 && normalizedHue <= 360)) {
+        // Less compression for reds (0.9-0.95)
+        compressionFactor = 0.95;
+      }
 
-        // Calculate boosted chroma with compression
-        rampChroma = originalChroma * (1 + (boostValue / 100) * compressionFactor);
+      // Calculate boosted chroma with compression
+      rampChroma = originalChroma * (1 + (boostValue / 100) * compressionFactor);
 
-        // Add slight bias between start and end colors for more visible mid-ramp change
-        const biasAmount = 0.05 * (boostValue / 100); // 5% bias at 100% boost
-        startEndBias = biasAmount;
+      // Add slight bias between start and end colors for more visible mid-ramp change
+      const biasAmount = 0.05 * (boostValue / 100); // 5% bias at 100% boost
+      startEndBias = biasAmount;
     }
   }
 
@@ -206,8 +206,8 @@ function updateRampUI(rampId, ramp, anchorScale) {
   if (rampId === 'darkRamp') {
     const addButton = document.getElementById('add-color-shortcut-btn');
     if (addButton && ramp['50'] && ramp['900']) {
-      const bgColor = new Color(ramp['50'].bg).toString({format: 'hex'});
-      const textColor = new Color(ramp['900'].bg).toString({format: 'hex'});
+      const bgColor = new Color(ramp['50'].bg).toString({ format: 'hex' });
+      const textColor = new Color(ramp['900'].bg).toString({ format: 'hex' });
 
       addButton.style.backgroundColor = bgColor;
       addButton.style.color = textColor;
@@ -384,7 +384,7 @@ function processRamp(ramp, existingHexes) {
         originalColor = nearest;
       } else {
         // Absolute fallback: mid-gray to ensure structure remains intact
-        try { console.warn('[processRamp] Missing all references for scale', scale); } catch(e){}
+        try { console.warn('[processRamp] Missing all references for scale', scale); } catch (e) { }
         originalColor = new Color('#808080');
       }
     }
@@ -464,10 +464,35 @@ function parseRgbInput(input) {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+function normalizeColorInput(rawInput) {
+  let colorValue = (rawInput || '').trim();
+  if (!colorValue) {
+    return 'black';
+  }
+  // Check for 6-digit hex without #
+  if (/^[0-9a-fA-F]{6}$/.test(colorValue)) {
+    return '#' + colorValue;
+  }
+  // Check for 3-digit hex without #
+  if (/^[0-9a-fA-F]{3}$/.test(colorValue)) {
+    return '#' + colorValue.split('').map(c => c + c).join('');
+  }
+  // For flexible RGB formats like '255, 10, 20' or '255 10 20'.
+  if (/^(\d{1,3}(,\s*|\s+)){2}\d{1,3}$/.test(colorValue)) {
+    return `rgb(${colorValue})`;
+  }
+  // Only use parseRgbInput if it doesn't look like a hex value
+  if (!/^#?[0-9a-fA-F]{3,6}$/.test(colorValue)) {
+    return parseRgbInput(colorValue);
+  }
+  return colorValue;
+}
+
 function updateAll() {
   const input = document.getElementById('colorInput');
   const preview = document.getElementById('colorPreview');
   let colorValue = input.value;
+  const colorValue = normalizeColorInput(input.value);
 
   // If input is empty, default to black
   if (!colorValue || colorValue.trim() === '') {
@@ -1019,147 +1044,147 @@ window.addEventListener('DOMContentLoaded', () => {
   rampToggle.addEventListener('change', updateAll);
 
   // ---- Collections Logic ----
-const COLLECTIONS_KEY = 'colorRampCollections_oklch';
-const ACTIVE_COLLECTION_KEY = 'activeCollectionId_oklch';
+  const COLLECTIONS_KEY = 'colorRampCollections_oklch';
+  const ACTIVE_COLLECTION_KEY = 'activeCollectionId_oklch';
 
-// Generate a unique ID for collections and colors
-function generateId() {
-  return '_' + Math.random().toString(36).substr(2, 9);
-}
+  // Generate a unique ID for collections and colors
+  function generateId() {
+    return '_' + Math.random().toString(36).substr(2, 9);
+  }
 
-// Ultra-compact share format: name|concatenatedHexes|mvString
-// Hexes are 6 chars each, lowercase, no # (shorthand expanded). Mode+Vibrancy: 1 char per color, 0-7.
-//   0-3 = light + vibrancy 0-3; 4-7 = dark + vibrancy 0-3
-function serializeCollectionMinimal(collection) {
-  const normalizeHex = (hex) => {
-    let h = (hex || '').replace('#', '').toLowerCase();
-    if (h.length === 3) h = h.split('').map(c => c + c).join('');
-    return h.length === 6 ? h : '000000';
-  };
-  const hexes = collection.colors.map(c => normalizeHex(c.base)).join('');
-  const mv = collection.colors.map(c => {
-    const modeOffset = (c.defaultMode === 'dark' || c.defaultMode === true) ? 4 : 0;
-    const vib = Math.min(3, parseInt(c.vibrancy || 0));
-    return String(modeOffset + vib);
-  }).join('');
-  const names = collection.colors.map(c => encodeURIComponent(c.name || '')).join('~');
-  return `${collection.name}|${hexes}|${mv}|${names}`;
-}
+  // Ultra-compact share format: name|concatenatedHexes|mvString
+  // Hexes are 6 chars each, lowercase, no # (shorthand expanded). Mode+Vibrancy: 1 char per color, 0-7.
+  //   0-3 = light + vibrancy 0-3; 4-7 = dark + vibrancy 0-3
+  function serializeCollectionMinimal(collection) {
+    const normalizeHex = (hex) => {
+      let h = (hex || '').replace('#', '').toLowerCase();
+      if (h.length === 3) h = h.split('').map(c => c + c).join('');
+      return h.length === 6 ? h : '000000';
+    };
+    const hexes = collection.colors.map(c => normalizeHex(c.base)).join('');
+    const mv = collection.colors.map(c => {
+      const modeOffset = (c.defaultMode === 'dark' || c.defaultMode === true) ? 4 : 0;
+      const vib = Math.min(3, parseInt(c.vibrancy || 0));
+      return String(modeOffset + vib);
+    }).join('');
+    const names = collection.colors.map(c => encodeURIComponent(c.name || '')).join('~');
+    return `${collection.name}|${hexes}|${mv}|${names}`;
+  }
 
-function deserializeCollectionMinimal(str) {
-  const parts = (str || '').split('|');
-  if (parts.length < 2) return null;
-  const name = parts[0] || 'Shared Collection';
-  const hexes = parts[1] || '';
-  const mv = parts[2] || '';
-  const encodedNames = parts[3] || ''; // New format with color names
-  const colorCount = Math.floor(hexes.length / 6);
-  if (colorCount === 0) return null;
-  const now = new Date().toISOString();
-  const colors = [];
+  function deserializeCollectionMinimal(str) {
+    const parts = (str || '').split('|');
+    if (parts.length < 2) return null;
+    const name = parts[0] || 'Shared Collection';
+    const hexes = parts[1] || '';
+    const mv = parts[2] || '';
+    const encodedNames = parts[3] || ''; // New format with color names
+    const colorCount = Math.floor(hexes.length / 6);
+    if (colorCount === 0) return null;
+    const now = new Date().toISOString();
+    const colors = [];
 
-  // Decode names if present in new format
-  const decodedNames = encodedNames ? encodedNames.split('~').map(n => decodeURIComponent(n)) : [];
+    // Decode names if present in new format
+    const decodedNames = encodedNames ? encodedNames.split('~').map(n => decodeURIComponent(n)) : [];
 
-  for (let i = 0; i < colorCount; i++) {
-    const hex = hexes.slice(i * 6, i * 6 + 6);
-    const mvVal = parseInt(mv[i] || '0');
-    const defaultMode = mvVal >= 4 ? 'dark' : 'light';
-    const vibrancy = String(mvVal % 4);
+    for (let i = 0; i < colorCount; i++) {
+      const hex = hexes.slice(i * 6, i * 6 + 6);
+      const mvVal = parseInt(mv[i] || '0');
+      const defaultMode = mvVal >= 4 ? 'dark' : 'light';
+      const vibrancy = String(mvVal % 4);
 
-    // Use preserved name if available, otherwise fall back to ntc.js
-    let colorName = decodedNames[i] || `Color ${i + 1}`;
-    if (!decodedNames[i] && typeof ntc !== 'undefined' && ntc.name) {
-      try {
-        const ntcResult = ntc.name('#' + hex);
-        if (ntcResult && ntcResult[1]) colorName = ntcResult[1];
-      } catch (e) {}
+      // Use preserved name if available, otherwise fall back to ntc.js
+      let colorName = decodedNames[i] || `Color ${i + 1}`;
+      if (!decodedNames[i] && typeof ntc !== 'undefined' && ntc.name) {
+        try {
+          const ntcResult = ntc.name('#' + hex);
+          if (ntcResult && ntcResult[1]) colorName = ntcResult[1];
+        } catch (e) { }
+      }
+      colors.push({ id: generateId(), name: colorName, base: '#' + hex, defaultMode, vibrancy, createdAt: now });
     }
-    colors.push({ id: generateId(), name: colorName, base: '#' + hex, defaultMode, vibrancy, createdAt: now });
-  }
-  return { id: generateId(), name, createdAt: now, colors };
-}
-
-// Get collections from localStorage
-function getCollections() {
-  const data = localStorage.getItem(COLLECTIONS_KEY);
-  if (data) {
-    return JSON.parse(data);
-  }
-  // Default structure if nothing is in localStorage
-  return { collections: [] };
-}
-
-// Save collections to localStorage
-function saveCollections(data) {
-  localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(data));
-}
-
-// Get active collection ID
-function getActiveCollectionId() {
-  return localStorage.getItem(ACTIVE_COLLECTION_KEY);
-}
-
-// Set active collection ID
-function setActiveCollectionId(collectionId) {
-  if (collectionId) {
-    localStorage.setItem(ACTIVE_COLLECTION_KEY, collectionId);
-  } else {
-    localStorage.removeItem(ACTIVE_COLLECTION_KEY);
-  }
-}
-
-// Get active collection object
-function getActiveCollection() {
-  const activeId = getActiveCollectionId();
-  if (!activeId) return null;
-  const data = getCollections();
-  if (!data || !data.collections) return null;
-  return data.collections.find(c => c && c.id === activeId) || null;
-}
-
-// Render the entire collections UI
-function renderCollections() {
-  const data = getCollections();
-  const container = document.getElementById('collections-list');
-  if (!container) return;
-
-  container.innerHTML = ''; // Clear existing content
-
-
-
-  if (!data.collections || data.collections.length === 0) {
-    container.innerHTML = '<p class="empty-collections-message">No collections yet. Create one to get started!</p>';
-    return;
+    return { id: generateId(), name, createdAt: now, colors };
   }
 
-  const collectionsForRender = [...data.collections].filter(c => c && c.id).sort((a, b) => {
-    const aTime = Date.parse(a?.createdAt || '') || 0;
-    const bTime = Date.parse(b?.createdAt || '') || 0;
-    return bTime - aTime;
-  });
+  // Get collections from localStorage
+  function getCollections() {
+    const data = localStorage.getItem(COLLECTIONS_KEY);
+    if (data) {
+      return JSON.parse(data);
+    }
+    // Default structure if nothing is in localStorage
+    return { collections: [] };
+  }
 
-  collectionsForRender.forEach(collection => {
-    // Check if this collection is active
-    const activeCollectionId = getActiveCollectionId();
-    const isActive = activeCollectionId === collection.id;
+  // Save collections to localStorage
+  function saveCollections(data) {
+    localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(data));
+  }
 
-    const createdMetadataHtml = window.buildCollectionCreatedMetadataHtml
-      ? window.buildCollectionCreatedMetadataHtml({
-        createdAt: collection?.createdAt,
-      })
-      : '';
+  // Get active collection ID
+  function getActiveCollectionId() {
+    return localStorage.getItem(ACTIVE_COLLECTION_KEY);
+  }
 
-    const tokenCounterHtml = window.buildCollectionTokenCounterHtml
-      ? window.buildCollectionTokenCounterHtml({
-        colorCount: collection?.colors?.length || 0,
-      })
-      : '';
-    const collectionEl = document.createElement('div');
-    collectionEl.className = isActive ? 'collection-item active-collection' : 'collection-item';
-    collectionEl.dataset.collectionId = collection.id;
+  // Set active collection ID
+  function setActiveCollectionId(collectionId) {
+    if (collectionId) {
+      localStorage.setItem(ACTIVE_COLLECTION_KEY, collectionId);
+    } else {
+      localStorage.removeItem(ACTIVE_COLLECTION_KEY);
+    }
+  }
 
-    let colorsHtml = collection.colors.map(color => `
+  // Get active collection object
+  function getActiveCollection() {
+    const activeId = getActiveCollectionId();
+    if (!activeId) return null;
+    const data = getCollections();
+    if (!data || !data.collections) return null;
+    return data.collections.find(c => c && c.id === activeId) || null;
+  }
+
+  // Render the entire collections UI
+  function renderCollections() {
+    const data = getCollections();
+    const container = document.getElementById('collections-list');
+    if (!container) return;
+
+    container.innerHTML = ''; // Clear existing content
+
+
+
+    if (!data.collections || data.collections.length === 0) {
+      container.innerHTML = '<p class="empty-collections-message">No collections yet. Create one to get started!</p>';
+      return;
+    }
+
+    const collectionsForRender = [...data.collections].filter(c => c && c.id).sort((a, b) => {
+      const aTime = Date.parse(a?.createdAt || '') || 0;
+      const bTime = Date.parse(b?.createdAt || '') || 0;
+      return bTime - aTime;
+    });
+
+    collectionsForRender.forEach(collection => {
+      // Check if this collection is active
+      const activeCollectionId = getActiveCollectionId();
+      const isActive = activeCollectionId === collection.id;
+
+      const createdMetadataHtml = window.buildCollectionCreatedMetadataHtml
+        ? window.buildCollectionCreatedMetadataHtml({
+          createdAt: collection?.createdAt,
+        })
+        : '';
+
+      const tokenCounterHtml = window.buildCollectionTokenCounterHtml
+        ? window.buildCollectionTokenCounterHtml({
+          colorCount: collection?.colors?.length || 0,
+        })
+        : '';
+      const collectionEl = document.createElement('div');
+      collectionEl.className = isActive ? 'collection-item active-collection' : 'collection-item';
+      collectionEl.dataset.collectionId = collection.id;
+
+      let colorsHtml = collection.colors.map(color => `
       <div class="collection-color-item" data-color-id="${color.id}" draggable="true">
         <div class="color-item-header">
             <span class="collection-color-name" title="Click to rename" tabindex="0" role="button">
@@ -1187,16 +1212,16 @@ function renderCollections() {
       </div>
     `).join('');
 
-    // Determine checkbox icon and class based on active status
-    const checkboxIcon = isActive ? 'square-check-big' : 'square';
-    const checkboxClass = isActive ? 'btn-activate-collection active' : 'btn-activate-collection';
+      // Determine checkbox icon and class based on active status
+      const checkboxIcon = isActive ? 'square-check-big' : 'square';
+      const checkboxClass = isActive ? 'btn-activate-collection active' : 'btn-activate-collection';
 
-    // Truncate collection name for display if needed
-    const displayCollectionName = collection.name.length > 25
-      ? collection.name.substring(0, 25) + '...'
-      : collection.name;
+      // Truncate collection name for display if needed
+      const displayCollectionName = collection.name.length > 25
+        ? collection.name.substring(0, 25) + '...'
+        : collection.name;
 
-    collectionEl.innerHTML = `
+      collectionEl.innerHTML = `
       <div class="collection-row-top">
         <div class="collection-name-wrapper">
           <h3 class="collection-name" title="${collection.name.length > 25 ? collection.name : 'Click to rename'}" tabindex="0" role="button">
@@ -1216,8 +1241,8 @@ function renderCollections() {
         ${tokenCounterHtml}
         <div class="collection-colors-list${collection.colors.length === 0 ? ' no-colors-yet' : ''}" data-collection-id="${collection.id}">
           ${collection.colors.length === 0
-            ? '<p class="empty-colors-message">No colors in this collection yet.</p>'
-            : colorsHtml}
+          ? '<p class="empty-colors-message">No colors in this collection yet.</p>'
+          : colorsHtml}
         </div>
       </div>
       <div class="collection-row-bottom">
@@ -1232,770 +1257,774 @@ function renderCollections() {
         </div>
       </div>
     `;
-    container.appendChild(collectionEl);
+      container.appendChild(collectionEl);
 
-    // Add badge if this is the active collection
-    if (isActive) {
-      const badge = document.createElement('div');
-      badge.className = 'active-collection-badge';
-      badge.textContent = 'Active collection';
-      collectionEl.insertBefore(badge, collectionEl.firstChild);
-    }
-  });
-
-    // After rendering, tell Lucide to create the icons.
-  if (window.lucide) {
-    lucide.createIcons();
-  }
-
-  // Set up export buttons
-  document.querySelectorAll('.btn-export-collection').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const collectionId = btn.closest('.collection-item')?.dataset.collectionId;
-      if (collectionId) {
-        openExportModal(collectionId);
+      // Add badge if this is the active collection
+      if (isActive) {
+        const badge = document.createElement('div');
+        badge.className = 'active-collection-badge';
+        badge.textContent = 'Active collection';
+        collectionEl.insertBefore(badge, collectionEl.firstChild);
       }
     });
-  });
 
-  // Set up drag and drop functionality
-  setupDragAndDrop();
-
-  // Set up the moveColorItem handler for drag and drop
-  window.moveColorItemHandler = createMoveColorItemHandler(getCollections, saveCollections, renderCollections);
-}
-
-// Open export modal for a specific collection
-function openExportModal(collectionId) {
-  const exportModal = document.getElementById('export-modal');
-  const exportModalBackdrop = document.getElementById('export-modal-backdrop');
-
-  if (!exportModal || !exportModalBackdrop) return;
-
-  // Get collections and find the collection by ID
-  const collectionsData = getCollections();
-  const collections = collectionsData.collections || [];
-  const collection = collections.find(c => c.id === collectionId);
-
-  if (!collection) {
-    console.error('Collection not found:', collectionId);
-    showToast('Collection not found', document.querySelector('.btn-export-collection'));
-    return;
-  }
-
-  // Call the existing openExportModal function with the collection object
-  openExportModalWithCollection(collection);
-}
-
-// ---- Export Logic ----
-function generateJsonForFigma(collection, format) {
-  const output = {
-    format: format.replace('figma-', ''), // Ensure format is 'paired' or 'themed'
-    collectionName: collection.name,
-  };
-
-  // This internal function processes a single color, generating its light and dark ramps.
-  const processColor = (color) => {
-    try {
-      const parsedColorValue = parseRgbInput(color.base);
-      const baseColor = new Color(parsedColorValue);
-      const { ramp: lightRampRaw, anchorScale: lightAnchorScale } = generateRamp(baseColor, true, color.defaultMode === 'light', color.vibrancyBoost);
-      const { ramp: darkRampRaw, anchorScale: darkAnchorScale } = generateRamp(baseColor, false, color.defaultMode === 'dark', color.vibrancyBoost);
-      const { processedRamp: processedLightRamp, allHexes: lightHexes } = processRamp(lightRampRaw, new Set());
-      const { processedRamp: processedDarkRamp } = processRamp(darkRampRaw, lightHexes);
-      return { processedLightRamp, processedDarkRamp, lightAnchorScale, darkAnchorScale };
-    } catch (e) {
-      console.error(`Skipping invalid color in collection: "${color.name}" (base: "${color.base}")`, e);
-      return null;
+    // After rendering, tell Lucide to create the icons.
+    if (window.lucide) {
+      lucide.createIcons();
     }
-  };
 
-  if (format === 'figma-paired') {
-    output.colors = {};
-    collection.colors.forEach(color => {
-      const processed = processColor(color);
-      if (!processed) return;
-      output.colors[color.name] = {};
-      SCALES.forEach(scale => {
-        output.colors[color.name][scale] = {
-          Light: hex(processed.processedLightRamp[scale].bg),
-          Dark: hex(processed.processedDarkRamp[scale].bg)
-        };
-      });
-    });
-  } else if (format === 'figma-themed') {
-    output.themes = { Light: {}, Dark: {} };
-    collection.colors.forEach(color => {
-      const processed = processColor(color);
-      if (!processed) return;
-      output.themes.Light[color.name] = {};
-      output.themes.Dark[color.name] = {};
-      SCALES.forEach(scale => {
-        const lightKey = (scale === processed.lightAnchorScale) ? `${scale}*` : scale;
-        const darkKey = (scale === processed.darkAnchorScale) ? `${scale}*` : scale;
-        output.themes.Light[color.name][lightKey] = hex(processed.processedLightRamp[scale].bg);
-        output.themes.Dark[color.name][darkKey] = hex(processed.processedDarkRamp[scale].bg);
-      });
-    });
-  }
-  // Single ramp exports - Light
-  else if (format === 'light ramp') {
-    output.colors = {};
-    collection.colors.forEach(color => {
-      const processed = processColor(color);
-      if (!processed) return;
-      output.colors[color.name] = {};
-      SCALES.forEach(scale => {
-        output.colors[color.name][scale] = hex(processed.processedLightRamp[scale].bg);
-      });
-    });
-  }
-  // Single ramp exports - Dark
-  else if (format === 'dark ramp') {
-    output.colors = {};
-    collection.colors.forEach(color => {
-      const processed = processColor(color);
-      if (!processed) return;
-      output.colors[color.name] = {};
-      SCALES.forEach(scale => {
-        output.colors[color.name][scale] = hex(processed.processedDarkRamp[scale].bg);
-      });
-    });
-  }
-  return output;
-}
-
-function generateJsonStringForFigma(collection, format) {
-  const escapeJsonString = (value) => JSON.stringify(value ?? '');
-
-  const processColor = (color) => {
-    try {
-      const parsedColorValue = parseRgbInput(color.base);
-      const baseColor = new Color(parsedColorValue);
-      const { ramp: lightRampRaw, anchorScale: lightAnchorScale } = generateRamp(baseColor, true, color.defaultMode === 'light', color.vibrancyBoost);
-      const { ramp: darkRampRaw, anchorScale: darkAnchorScale } = generateRamp(baseColor, false, color.defaultMode === 'dark', color.vibrancyBoost);
-      const { processedRamp: processedLightRamp, allHexes: lightHexes } = processRamp(lightRampRaw, new Set());
-      const { processedRamp: processedDarkRamp } = processRamp(darkRampRaw, lightHexes);
-      return { processedLightRamp, processedDarkRamp, lightAnchorScale, darkAnchorScale };
-    } catch (e) {
-      console.error(`Skipping invalid color in collection: "${color.name}" (base: "${color.base}")`, e);
-      return null;
-    }
-  };
-
-  const buildScaleBlock = (ramp, baseScale) => {
-    const lines = ['{'];
-    SCALES.forEach((scale, idx) => {
-      const key = (scale === baseScale) ? `${scale}*` : String(scale);
-      const value = hex(ramp[scale].bg);
-      const comma = idx === SCALES.length - 1 ? '' : ',';
-      lines.push(`        ${escapeJsonString(key)}: ${escapeJsonString(value)}${comma}`);
-    });
-    lines.push('      }');
-    return lines;
-  };
-
-  const headerLines = [
-    '{',
-    `  "format": ${escapeJsonString(format.replace('figma-', ''))},`,
-    `  "collectionName": ${escapeJsonString(collection.name)},`
-  ];
-
-  if (format === 'figma-themed') {
-    const lines = [...headerLines, '  "themes": {', '    "Light": {'];
-
-    (collection.colors || []).forEach((color, colorIdx) => {
-      const processed = processColor(color);
-      if (!processed) return;
-
-      const isLastLight = colorIdx === (collection.colors.length - 1);
-      lines.push(`      ${escapeJsonString(color.name)}: ${buildScaleBlock(processed.processedLightRamp, processed.lightAnchorScale).join('\n')}${isLastLight ? '' : ','}`);
-    });
-
-    lines.push('    },', '    "Dark": {');
-
-    (collection.colors || []).forEach((color, colorIdx) => {
-      const processed = processColor(color);
-      if (!processed) return;
-
-      const isLastDark = colorIdx === (collection.colors.length - 1);
-      lines.push(`      ${escapeJsonString(color.name)}: ${buildScaleBlock(processed.processedDarkRamp, processed.darkAnchorScale).join('\n')}${isLastDark ? '' : ','}`);
-    });
-
-    lines.push('    }', '  }', '}');
-    return lines.join('\n');
-  }
-
-  if (format === 'light ramp' || format === 'dark ramp') {
-    const lines = [...headerLines, '  "colors": {'];
-
-    (collection.colors || []).forEach((color, colorIdx) => {
-      const processed = processColor(color);
-      if (!processed) return;
-
-      const ramp = (format === 'light ramp') ? processed.processedLightRamp : processed.processedDarkRamp;
-      const baseScale = (format === 'light ramp') ? processed.lightAnchorScale : processed.darkAnchorScale;
-      const isLastColor = colorIdx === (collection.colors.length - 1);
-      lines.push(`    ${escapeJsonString(color.name)}: ${buildScaleBlock(ramp, baseScale).join('\n')}${isLastColor ? '' : ','}`);
-    });
-
-    lines.push('  }', '}');
-    return lines.join('\n');
-  }
-
-  const jsonOutput = generateJsonForFigma(collection, format);
-  return JSON.stringify(jsonOutput, null, 2);
-}
-
-function openExportModalWithCollection(collection) {
-  const modal = document.getElementById('export-modal');
-  const backdrop = document.getElementById('export-modal-backdrop');
-  const formatSelect = document.getElementById('json-format-select');
-  const textarea = document.getElementById('export-json-textarea');
-  const copyBtn = document.getElementById('copy-json-btn');
-  const returnFocusEl = document.activeElement;
-
-  // Use cloneNode to avoid attaching multiple listeners if the modal is re-opened
-  const newFormatSelect = formatSelect.cloneNode(true);
-  formatSelect.parentNode.replaceChild(newFormatSelect, formatSelect);
-  const newCopyBtn = copyBtn.cloneNode(true);
-  copyBtn.parentNode.replaceChild(newCopyBtn, copyBtn);
-
-  function generateAndDisplayJson() {
-    const format = newFormatSelect.value;
-    let outputString;
-
-    if (format === 'backup') {
-      const instructions = `***\nCollection Name: "${collection.name}"\nColor Space: OKLCH\n\nSave this JSON file to restore this color ramp here on Color-Ramp.com. Both ".json" or ".txt" file extensions are supported.\n\nThis JSON file is NOT to be used with the Figma plugin. For that, use the provided Dual Ramps or Single Ramp JSON formats.\n***`;
-      const collectionForBackup = {
-        ...collection,
-        tokenCount: Array.isArray(collection?.colors) ? collection.colors.length : 0,
-      };
-      const backupData = {
-        collections: [collectionForBackup]
-      };
-      const backupJsonString = JSON.stringify(backupData, null, 2);
-      outputString = `${instructions}\n\n${backupJsonString}`;
-    } else {
-      outputString = generateJsonStringForFigma(collection, format);
-    }
-    textarea.value = outputString;
-  }
-
-  newFormatSelect.addEventListener('change', generateAndDisplayJson);
-
-  newCopyBtn.onclick = () => {
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', 'copy_json_click', { 'color_mode': 'oklch', 'debug_mode': true });
-    }
-    textarea.select();
-    navigator.clipboard.writeText(textarea.value).then(() => {
-      // Store original button content
-      const originalHTML = newCopyBtn.innerHTML;
-
-      // Change button text and icon
-      newCopyBtn.innerHTML = '🗸 Copied!';
-      newCopyBtn.classList.add('copied-state');
-
-      // Revert after 3 seconds
-      setTimeout(() => {
-        newCopyBtn.innerHTML = originalHTML;
-        newCopyBtn.classList.remove('copied-state');
-        if (window.lucide) {
-          lucide.createIcons();
+    // Set up export buttons
+    document.querySelectorAll('.btn-export-collection').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const collectionId = btn.closest('.collection-item')?.dataset.collectionId;
+        if (collectionId) {
+          openExportModal(collectionId);
         }
-      }, 3000);
-
-      showToast('JSON copied to clipboard!', newCopyBtn);
-    }).catch(err => {
-      console.error('Failed to copy JSON: ', err);
-      alert('Failed to copy JSON. Please copy it manually.');
+      });
     });
-  };
 
-  // Close handler that properly removes from modal stack
-  const closeHandler = () => {
-    closeExportModal();
-  };
+    // Set up drag and drop functionality
+    setupDragAndDrop();
 
-  // Add to modal stack before showing
-  modalStack.push({
-    modal,
-    closeFn: closeHandler
-  });
+    // Set up the moveColorItem handler for drag and drop
+    window.moveColorItemHandler = createMoveColorItemHandler(getCollections, saveCollections, renderCollections);
+  }
 
-  // Add event listeners for close button and backdrop
-  const closeBtn = document.getElementById('close-export-modal');
-  const closeHandler2 = (e) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    closeTopModal();
-  };
-  closeBtn.addEventListener('click', closeHandler2);
+  // Open export modal for a specific collection
+  function openExportModal(collectionId) {
+    const exportModal = document.getElementById('export-modal');
+    const exportModalBackdrop = document.getElementById('export-modal-backdrop');
 
-  const backdropHandler = (e) => {
-    if (e.target === backdrop) {
+    if (!exportModal || !exportModalBackdrop) return;
+
+    // Get collections and find the collection by ID
+    const collectionsData = getCollections();
+    const collections = collectionsData.collections || [];
+    const collection = collections.find(c => c.id === collectionId);
+
+    if (!collection) {
+      console.error('Collection not found:', collectionId);
+      showToast('Collection not found', document.querySelector('.btn-export-collection'));
+      return;
+    }
+
+    // Call the existing openExportModal function with the collection object
+    openExportModalWithCollection(collection);
+  }
+
+  // ---- Export Logic ----
+  function generateJsonForFigma(collection, format) {
+    const output = {
+      format: format.replace('figma-', ''), // Ensure format is 'paired' or 'themed'
+      collectionName: collection.name,
+    };
+
+    // This internal function processes a single color, generating its light and dark ramps.
+    const processColor = (color) => {
+      try {
+        const parsedColorValue = parseRgbInput(color.base);
+        const baseColor = new Color(parsedColorValue);
+        const { ramp: lightRampRaw, anchorScale: lightAnchorScale } = generateRamp(baseColor, true, color.defaultMode === 'light', color.vibrancyBoost);
+        const { ramp: darkRampRaw, anchorScale: darkAnchorScale } = generateRamp(baseColor, false, color.defaultMode === 'dark', color.vibrancyBoost);
+        const { processedRamp: processedLightRamp, allHexes: lightHexes } = processRamp(lightRampRaw, new Set());
+        const { processedRamp: processedDarkRamp } = processRamp(darkRampRaw, lightHexes);
+        return { processedLightRamp, processedDarkRamp, lightAnchorScale, darkAnchorScale };
+      } catch (e) {
+        console.error(`Skipping invalid color in collection: "${color.name}" (base: "${color.base}")`, e);
+        return null;
+      }
+    };
+
+    if (format === 'figma-paired') {
+      output.colors = {};
+      collection.colors.forEach(color => {
+        const processed = processColor(color);
+        if (!processed) return;
+        output.colors[color.name] = {};
+        SCALES.forEach(scale => {
+          output.colors[color.name][scale] = {
+            Light: hex(processed.processedLightRamp[scale].bg),
+            Dark: hex(processed.processedDarkRamp[scale].bg)
+          };
+        });
+      });
+    } else if (format === 'figma-themed') {
+      output.themes = { Light: {}, Dark: {} };
+      collection.colors.forEach(color => {
+        const processed = processColor(color);
+        if (!processed) return;
+        output.themes.Light[color.name] = {};
+        output.themes.Dark[color.name] = {};
+        SCALES.forEach(scale => {
+          const lightKey = (scale === processed.lightAnchorScale) ? `${scale}*` : scale;
+          const darkKey = (scale === processed.darkAnchorScale) ? `${scale}*` : scale;
+          output.themes.Light[color.name][lightKey] = hex(processed.processedLightRamp[scale].bg);
+          output.themes.Dark[color.name][darkKey] = hex(processed.processedDarkRamp[scale].bg);
+        });
+      });
+    }
+    // Single ramp exports - Light
+    else if (format === 'light ramp') {
+      output.colors = {};
+      collection.colors.forEach(color => {
+        const processed = processColor(color);
+        if (!processed) return;
+        output.colors[color.name] = {};
+        SCALES.forEach(scale => {
+          output.colors[color.name][scale] = hex(processed.processedLightRamp[scale].bg);
+        });
+      });
+    }
+    // Single ramp exports - Dark
+    else if (format === 'dark ramp') {
+      output.colors = {};
+      collection.colors.forEach(color => {
+        const processed = processColor(color);
+        if (!processed) return;
+        output.colors[color.name] = {};
+        SCALES.forEach(scale => {
+          output.colors[color.name][scale] = hex(processed.processedDarkRamp[scale].bg);
+        });
+      });
+    }
+    return output;
+  }
+
+  function generateJsonStringForFigma(collection, format) {
+    const escapeJsonString = (value) => JSON.stringify(value ?? '');
+
+    const processColor = (color) => {
+      try {
+        const parsedColorValue = parseRgbInput(color.base);
+        const baseColor = new Color(parsedColorValue);
+        const { ramp: lightRampRaw, anchorScale: lightAnchorScale } = generateRamp(baseColor, true, color.defaultMode === 'light', color.vibrancyBoost);
+        const { ramp: darkRampRaw, anchorScale: darkAnchorScale } = generateRamp(baseColor, false, color.defaultMode === 'dark', color.vibrancyBoost);
+        const { processedRamp: processedLightRamp, allHexes: lightHexes } = processRamp(lightRampRaw, new Set());
+        const { processedRamp: processedDarkRamp } = processRamp(darkRampRaw, lightHexes);
+        return { processedLightRamp, processedDarkRamp, lightAnchorScale, darkAnchorScale };
+      } catch (e) {
+        console.error(`Skipping invalid color in collection: "${color.name}" (base: "${color.base}")`, e);
+        return null;
+      }
+    };
+
+    const buildScaleBlock = (ramp, baseScale) => {
+      const lines = ['{'];
+      SCALES.forEach((scale, idx) => {
+        const key = (scale === baseScale) ? `${scale}*` : String(scale);
+        const value = hex(ramp[scale].bg);
+        const comma = idx === SCALES.length - 1 ? '' : ',';
+        lines.push(`        ${escapeJsonString(key)}: ${escapeJsonString(value)}${comma}`);
+      });
+      lines.push('      }');
+      return lines;
+    };
+
+    const headerLines = [
+      '{',
+      `  "format": ${escapeJsonString(format.replace('figma-', ''))},`,
+      `  "collectionName": ${escapeJsonString(collection.name)},`
+    ];
+
+    if (format === 'figma-themed') {
+      const lines = [...headerLines, '  "themes": {', '    "Light": {'];
+
+      (collection.colors || []).forEach((color, colorIdx) => {
+        const processed = processColor(color);
+        if (!processed) return;
+
+        const isLastLight = colorIdx === (collection.colors.length - 1);
+        lines.push(`      ${escapeJsonString(color.name)}: ${buildScaleBlock(processed.processedLightRamp, processed.lightAnchorScale).join('\n')}${isLastLight ? '' : ','}`);
+      });
+
+      lines.push('    },', '    "Dark": {');
+
+      (collection.colors || []).forEach((color, colorIdx) => {
+        const processed = processColor(color);
+        if (!processed) return;
+
+        const isLastDark = colorIdx === (collection.colors.length - 1);
+        lines.push(`      ${escapeJsonString(color.name)}: ${buildScaleBlock(processed.processedDarkRamp, processed.darkAnchorScale).join('\n')}${isLastDark ? '' : ','}`);
+      });
+
+      lines.push('    }', '  }', '}');
+      return lines.join('\n');
+    }
+
+    if (format === 'light ramp' || format === 'dark ramp') {
+      const lines = [...headerLines, '  "colors": {'];
+
+      (collection.colors || []).forEach((color, colorIdx) => {
+        const processed = processColor(color);
+        if (!processed) return;
+
+        const ramp = (format === 'light ramp') ? processed.processedLightRamp : processed.processedDarkRamp;
+        const baseScale = (format === 'light ramp') ? processed.lightAnchorScale : processed.darkAnchorScale;
+        const isLastColor = colorIdx === (collection.colors.length - 1);
+        lines.push(`    ${escapeJsonString(color.name)}: ${buildScaleBlock(ramp, baseScale).join('\n')}${isLastColor ? '' : ','}`);
+      });
+
+      lines.push('  }', '}');
+      return lines.join('\n');
+    }
+
+    const jsonOutput = generateJsonForFigma(collection, format);
+    return JSON.stringify(jsonOutput, null, 2);
+  }
+
+  function openExportModalWithCollection(collection) {
+    const modal = document.getElementById('export-modal');
+    const backdrop = document.getElementById('export-modal-backdrop');
+    const formatSelect = document.getElementById('json-format-select');
+    const textarea = document.getElementById('export-json-textarea');
+    const copyBtn = document.getElementById('copy-json-btn');
+    const returnFocusEl = document.activeElement;
+
+    // Use cloneNode to avoid attaching multiple listeners if the modal is re-opened
+    const newFormatSelect = formatSelect.cloneNode(true);
+    formatSelect.parentNode.replaceChild(newFormatSelect, formatSelect);
+    const newCopyBtn = copyBtn.cloneNode(true);
+    copyBtn.parentNode.replaceChild(newCopyBtn, copyBtn);
+
+    function generateAndDisplayJson() {
+      const format = newFormatSelect.value;
+      let outputString;
+
+      if (format === 'backup') {
+        const instructions = `***\nCollection Name: "${collection.name}"\nColor Space: OKLCH\n\nSave this JSON file to restore this color ramp here on Color-Ramp.com. Both ".json" or ".txt" file extensions are supported.\n\nThis JSON file is NOT to be used with the Figma plugin. For that, use the provided Dual Ramps or Single Ramp JSON formats.\n***`;
+        const collectionForBackup = {
+          ...collection,
+          tokenCount: Array.isArray(collection?.colors) ? collection.colors.length : 0,
+        };
+        const backupData = {
+          collections: [collectionForBackup]
+        };
+        const backupJsonString = JSON.stringify(backupData, null, 2);
+        outputString = `${instructions}\n\n${backupJsonString}`;
+      } else {
+        outputString = generateJsonStringForFigma(collection, format);
+      }
+      textarea.value = outputString;
+    }
+
+    newFormatSelect.addEventListener('change', generateAndDisplayJson);
+
+    newCopyBtn.onclick = () => {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'copy_json_click', { 'color_mode': 'oklch', 'debug_mode': true });
+      }
+      textarea.select();
+      navigator.clipboard.writeText(textarea.value).then(() => {
+        // Store original button content
+        const originalHTML = newCopyBtn.innerHTML;
+
+        // Change button text and icon
+        newCopyBtn.innerHTML = '🗸 Copied!';
+        newCopyBtn.classList.add('copied-state');
+
+        // Revert after 3 seconds
+        setTimeout(() => {
+          newCopyBtn.innerHTML = originalHTML;
+          newCopyBtn.classList.remove('copied-state');
+          if (window.lucide) {
+            lucide.createIcons();
+          }
+        }, 3000);
+
+        showToast('JSON copied to clipboard!', newCopyBtn);
+      }).catch(err => {
+        console.error('Failed to copy JSON: ', err);
+        alert('Failed to copy JSON. Please copy it manually.');
+      });
+    };
+
+    // Close handler that properly removes from modal stack
+    const closeHandler = () => {
+      closeExportModal();
+    };
+
+    // Add to modal stack before showing
+    modalStack.push({
+      modal,
+      closeFn: closeHandler
+    });
+
+    // Add event listeners for close button and backdrop
+    const closeBtn = document.getElementById('close-export-modal');
+    const closeHandler2 = (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
       closeTopModal();
+    };
+    closeBtn.addEventListener('click', closeHandler2);
+
+    const backdropHandler = (e) => {
+      if (e.target === backdrop) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeTopModal();
+      }
+    };
+    backdrop.addEventListener('click', backdropHandler);
+
+    // Initial generation
+    generateAndDisplayJson();
+
+    // Show the modal
+    modal.classList.add('active');
+    backdrop.classList.add('active');
+    document.body.classList.add('modal-open');
+
+    // Focus the close button for accessibility
+    closeBtn.focus();
+
+    if (window.trapFocusInModal) {
+      modal.__releaseFocusTrap?.();
+      modal.__releaseFocusTrap = window.trapFocusInModal(modal);
     }
-  };
-  backdrop.addEventListener('click', backdropHandler);
 
-  // Initial generation
-  generateAndDisplayJson();
-
-  // Show the modal
-  modal.classList.add('active');
-  backdrop.classList.add('active');
-  document.body.classList.add('modal-open');
-
-  // Focus the close button for accessibility
-  closeBtn.focus();
-
-  if (window.trapFocusInModal) {
-    modal.__releaseFocusTrap?.();
-    modal.__releaseFocusTrap = window.trapFocusInModal(modal);
+    modal.__returnFocusEl = returnFocusEl instanceof HTMLElement ? returnFocusEl : null;
   }
 
-  modal.__returnFocusEl = returnFocusEl instanceof HTMLElement ? returnFocusEl : null;
-}
+  function closeExportModal() {
+    const modal = document.getElementById('export-modal');
+    const backdrop = document.getElementById('export-modal-backdrop');
 
-function closeExportModal() {
-  const modal = document.getElementById('export-modal');
-  const backdrop = document.getElementById('export-modal-backdrop');
-
-  // Check if the modal is actually open
-  if (!modal || !modal.classList.contains('active')) {
-    return false;
-  }
-
-  // Hide the modal
-  modal.classList.remove('active');
-  backdrop.classList.remove('active');
-
-  modal.__releaseFocusTrap?.();
-  modal.__releaseFocusTrap = null;
-
-  const returnEl = modal.__returnFocusEl;
-  modal.__returnFocusEl = null;
-
-  // Find and focus the export button that opened this modal
-  const exportButtons = document.querySelectorAll('.export-collection-btn');
-  const activeButton = Array.from(exportButtons).find(btn =>
-    btn.getAttribute('aria-expanded') === 'true'
-  );
-
-  if (activeButton) {
-    activeButton.focus();
-    activeButton.setAttribute('aria-expanded', 'false');
-  } else if (returnEl && document.contains(returnEl)) {
-    returnEl.focus();
-  }
-
-  return true; // Indicate success
-}
-
-// Global modal stack to track open modals in order
-const modalStack = [];
-
-// Close the topmost modal
-function closeTopModal() {
-  if (modalStack.length === 0) {
-    return;
-  }
-
-  // Get the top modal and its close function
-  const topModal = modalStack[modalStack.length - 1];
-
-  // Call the close function first
-  const wasClosed = topModal.closeFn();
-
-  // Only remove from stack if the close was successful
-  if (wasClosed) {
-    modalStack.pop();
-
-    // Only remove modal-open class when all modals are closed
-    if (modalStack.length === 0) {
-      document.body.classList.remove('modal-open');
-    }
-  }
-}
-
-// Global ESC key handler
-function handleEscapeKey(e) {
-  if (e.key === 'Escape' && modalStack.length > 0) {
-    e.preventDefault();
-    e.stopPropagation();
-    closeTopModal();
-  }
-}
-
-// Ensure we only add the event listener once
-if (!window.escapeHandlerInitialized) {
-  document.removeEventListener('keydown', handleEscapeKey);
-  document.addEventListener('keydown', handleEscapeKey, { capture: true }); // Use capture phase
-  window.escapeHandlerInitialized = true;
-}
-
-let pendingCollectionsDeleteAction = null;
-let collectionsModalReturnFocusEl = null;
-
-function openProgrammaticModal(modal, backdrop, { focusEl, returnFocusEl, onClose } = {}) {
-  if (!modal || !backdrop) return;
-
-  collectionsModalReturnFocusEl = returnFocusEl || null;
-
-  const closeModal = () => {
-    if (!modal.classList.contains('active')) {
+    // Check if the modal is actually open
+    if (!modal || !modal.classList.contains('active')) {
       return false;
     }
 
+    // Hide the modal
     modal.classList.remove('active');
     backdrop.classList.remove('active');
-    document.body.classList.remove('modal-open');
 
     modal.__releaseFocusTrap?.();
     modal.__releaseFocusTrap = null;
 
-    if (typeof onClose === 'function') {
-      onClose();
+    const returnEl = modal.__returnFocusEl;
+    modal.__returnFocusEl = null;
+
+    // Find and focus the export button that opened this modal
+    const exportButtons = document.querySelectorAll('.export-collection-btn');
+    const activeButton = Array.from(exportButtons).find(btn =>
+      btn.getAttribute('aria-expanded') === 'true'
+    );
+
+    if (activeButton) {
+      activeButton.focus();
+      activeButton.setAttribute('aria-expanded', 'false');
+    } else if (returnEl && document.contains(returnEl)) {
+      returnEl.focus();
     }
 
-    if (collectionsModalReturnFocusEl) {
-      collectionsModalReturnFocusEl.focus();
-      collectionsModalReturnFocusEl.blur();
+    return true; // Indicate success
+  }
+
+  // Global modal stack to track open modals in order
+  const modalStack = [];
+
+  // Close the topmost modal
+  function closeTopModal() {
+    if (modalStack.length === 0) {
+      return;
     }
 
-    return true;
-  };
+    // Get the top modal and its close function
+    const topModal = modalStack[modalStack.length - 1];
 
-  modalStack.push({ modal, closeFn: closeModal });
-  modal.classList.add('active');
-  backdrop.classList.add('active');
-  document.body.classList.add('modal-open');
+    // Call the close function first
+    const wasClosed = topModal.closeFn();
 
-  if (window.trapFocusInModal) {
-    modal.__releaseFocusTrap?.();
-    modal.__releaseFocusTrap = window.trapFocusInModal(modal);
-  }
+    // Only remove from stack if the close was successful
+    if (wasClosed) {
+      modalStack.pop();
 
-  if (window.lucide) {
-    try {
-      lucide.createIcons();
-    } catch (e) {
-      // ignore
+      // Only remove modal-open class when all modals are closed
+      if (modalStack.length === 0) {
+        document.body.classList.remove('modal-open');
+      }
     }
   }
 
-  if (focusEl) {
-    focusEl.focus();
-  }
-
-  if (focusEl && focusEl instanceof HTMLElement) {
-    requestAnimationFrame(() => {
-      focusEl.focus({ preventScroll: true });
-      setTimeout(() => {
-        focusEl.focus({ preventScroll: true });
-      }, 50);
-    });
-  }
-}
-
-function initCollectionsCrudModals() {
-  const newCollectionModal = document.getElementById('new-collection-modal');
-  const newCollectionBackdrop = document.getElementById('new-collection-modal-backdrop');
-  const newCollectionCloseBtn = document.getElementById('close-new-collection-modal');
-  const newCollectionCancelBtn = document.getElementById('cancel-new-collection');
-  const newCollectionConfirmBtn = document.getElementById('confirm-new-collection');
-  const newCollectionNameInput = document.getElementById('new-collection-name-input');
-  const newCollectionErrorEl = document.getElementById('new-collection-error');
-
-  const updateNewCollectionConfirmState = () => {
-    if (!newCollectionConfirmBtn) return;
-    const hasValue = ((newCollectionNameInput?.value || '').trim().length > 0);
-    const shouldDisable = !hasValue;
-    newCollectionConfirmBtn.disabled = shouldDisable;
-    if (shouldDisable) {
-      newCollectionConfirmBtn.setAttribute('disabled', '');
-    } else {
-      newCollectionConfirmBtn.removeAttribute('disabled');
-    }
-  };
-
-  const deleteColorModal = document.getElementById('delete-color-modal');
-  const deleteColorBackdrop = document.getElementById('delete-color-modal-backdrop');
-  const deleteColorCloseBtn = document.getElementById('close-delete-color-modal');
-  const deleteColorCancelBtn = document.getElementById('cancel-delete-color');
-  const deleteColorConfirmBtn = document.getElementById('confirm-delete-color');
-  const deleteColorMessageEl = document.getElementById('delete-color-modal-message');
-
-  const deleteCollectionModal = document.getElementById('delete-collection-modal');
-  const deleteCollectionBackdrop = document.getElementById('delete-collection-modal-backdrop');
-  const deleteCollectionCloseBtn = document.getElementById('close-delete-collection-modal');
-  const deleteCollectionCancelBtn = document.getElementById('cancel-delete-collection');
-  const deleteCollectionConfirmBtn = document.getElementById('confirm-delete-collection');
-  const deleteCollectionMessageEl = document.getElementById('delete-collection-modal-message');
-
-  const closeIfTop = (modalToClose) => {
-    if (modalStack.length > 0 && modalStack[modalStack.length - 1].modal === modalToClose) {
+  // Global ESC key handler
+  function handleEscapeKey(e) {
+    if (e.key === 'Escape' && modalStack.length > 0) {
+      e.preventDefault();
+      e.stopPropagation();
       closeTopModal();
     }
-  };
-
-  if (newCollectionCloseBtn && newCollectionModal) {
-    newCollectionCloseBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      closeIfTop(newCollectionModal);
-    });
   }
 
-  if (newCollectionBackdrop && newCollectionModal) {
-    newCollectionBackdrop.addEventListener('click', (e) => {
-      if (e.target === newCollectionBackdrop) {
-        closeIfTop(newCollectionModal);
-      }
-    });
+  // Ensure we only add the event listener once
+  if (!window.escapeHandlerInitialized) {
+    document.removeEventListener('keydown', handleEscapeKey);
+    document.addEventListener('keydown', handleEscapeKey, { capture: true }); // Use capture phase
+    window.escapeHandlerInitialized = true;
   }
 
-  if (newCollectionCancelBtn && newCollectionModal) {
-    newCollectionCancelBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      closeIfTop(newCollectionModal);
-    });
-  }
+  let pendingCollectionsDeleteAction = null;
+  let collectionsModalReturnFocusEl = null;
 
-  if (newCollectionNameInput) {
-    newCollectionNameInput.addEventListener('input', updateNewCollectionConfirmState);
-  }
+  function openProgrammaticModal(modal, backdrop, { focusEl, returnFocusEl, onClose } = {}) {
+    if (!modal || !backdrop) return;
 
-  updateNewCollectionConfirmState();
+    collectionsModalReturnFocusEl = returnFocusEl || null;
 
-  if (newCollectionConfirmBtn) {
-    newCollectionConfirmBtn.addEventListener('click', () => {
-      const name = (newCollectionNameInput?.value || '').trim();
-      if (!name) {
-        if (newCollectionErrorEl) {
-          const span = newCollectionErrorEl.querySelector('span');
-          if (span) span.textContent = '';
-          newCollectionErrorEl.classList.remove('is-visible');
-        }
-        return;
+    const closeModal = () => {
+      if (!modal.classList.contains('active')) {
+        return false;
       }
 
+      modal.classList.remove('active');
+      backdrop.classList.remove('active');
+      document.body.classList.remove('modal-open');
+
+      modal.__releaseFocusTrap?.();
+      modal.__releaseFocusTrap = null;
+
+      if (typeof onClose === 'function') {
+        onClose();
+      }
+
+      if (collectionsModalReturnFocusEl) {
+        collectionsModalReturnFocusEl.focus();
+        collectionsModalReturnFocusEl.blur();
+      }
+
+      return true;
+    };
+
+    modalStack.push({ modal, closeFn: closeModal });
+    modal.classList.add('active');
+    backdrop.classList.add('active');
+    document.body.classList.add('modal-open');
+
+    if (window.trapFocusInModal) {
+      modal.__releaseFocusTrap?.();
+      modal.__releaseFocusTrap = window.trapFocusInModal(modal);
+    }
+
+    if (window.lucide) {
       try {
-        const data = getCollections();
-        const newCollection = {
-          id: generateId(),
-          name,
-          createdAt: new Date().toISOString(),
-          colors: []
-        };
-
-        // If a pending color was stored (user clicked Add Current Color with no collections),
-        // auto-add it to the newly created collection
-        if (window.__pendingAddColor) {
-          let rawUserInput = window.__pendingAddColor;
-          if (/^[0-9A-Fa-f]{6}$/.test(rawUserInput)) {
-            rawUserInput = '#' + rawUserInput;
-          }
-          const processedColor = parseRgbInput(rawUserInput);
-          const colorName = getAutoColorName(processedColor);
-          let currentBaseColor;
-          try {
-            currentBaseColor = new Color(processedColor).toString({ format: "hex" });
-          } catch (e) {
-            if (!processedColor.startsWith('#') && /^[0-9A-Fa-f]{6}$/.test(processedColor)) {
-              currentBaseColor = '#' + processedColor;
-            }
-          }
-          if (currentBaseColor) {
-            const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
-            const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
-            newCollection.colors.push({
-              id: generateId(),
-              name: colorName,
-              base: currentBaseColor,
-              vibrancy: parseInt(currentVibrancy, 10),
-              defaultMode: currentDefaultMode
-            });
-          }
-          window.__pendingAddColor = null;
-        }
-
-        data.collections.push(newCollection);
-
-        // Set the newly created collection as active
-        setActiveCollectionId(newCollection.id);
-
-        saveCollections(data);
-        renderCollections();
-        updateAddColorButtonText();
-
-        appToast.success('Collection created successfully!');
-
-        document.getElementById('collections-section').scrollIntoView({ behavior: 'smooth' });
-        closeIfTop(newCollectionModal);
-      } catch (error) {
-        if (newCollectionErrorEl) {
-          const span = newCollectionErrorEl.querySelector('span');
-          if (span) span.textContent = 'There was an error creating your collection. Please try again.';
-          newCollectionErrorEl.classList.add('is-visible');
-        }
+        lucide.createIcons();
+      } catch (e) {
+        // ignore
       }
-    });
+    }
+
+    if (focusEl) {
+      focusEl.focus();
+    }
+
+    if (focusEl && focusEl instanceof HTMLElement) {
+      requestAnimationFrame(() => {
+        focusEl.focus({ preventScroll: true });
+        setTimeout(() => {
+          focusEl.focus({ preventScroll: true });
+        }, 50);
+      });
+    }
   }
 
-  if (newCollectionNameInput) {
-    newCollectionNameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+  function initCollectionsCrudModals() {
+    const newCollectionModal = document.getElementById('new-collection-modal');
+    const newCollectionBackdrop = document.getElementById('new-collection-modal-backdrop');
+    const newCollectionCloseBtn = document.getElementById('close-new-collection-modal');
+    const newCollectionCancelBtn = document.getElementById('cancel-new-collection');
+    const newCollectionConfirmBtn = document.getElementById('confirm-new-collection');
+    const newCollectionNameInput = document.getElementById('new-collection-name-input');
+    const newCollectionErrorEl = document.getElementById('new-collection-error');
+
+    const updateNewCollectionConfirmState = () => {
+      if (!newCollectionConfirmBtn) return;
+      const hasValue = ((newCollectionNameInput?.value || '').trim().length > 0);
+      const shouldDisable = !hasValue;
+      newCollectionConfirmBtn.disabled = shouldDisable;
+      if (shouldDisable) {
+        newCollectionConfirmBtn.setAttribute('disabled', '');
+      } else {
+        newCollectionConfirmBtn.removeAttribute('disabled');
+      }
+    };
+
+    const deleteColorModal = document.getElementById('delete-color-modal');
+    const deleteColorBackdrop = document.getElementById('delete-color-modal-backdrop');
+    const deleteColorCloseBtn = document.getElementById('close-delete-color-modal');
+    const deleteColorCancelBtn = document.getElementById('cancel-delete-color');
+    const deleteColorConfirmBtn = document.getElementById('confirm-delete-color');
+    const deleteColorMessageEl = document.getElementById('delete-color-modal-message');
+
+    const deleteCollectionModal = document.getElementById('delete-collection-modal');
+    const deleteCollectionBackdrop = document.getElementById('delete-collection-modal-backdrop');
+    const deleteCollectionCloseBtn = document.getElementById('close-delete-collection-modal');
+    const deleteCollectionCancelBtn = document.getElementById('cancel-delete-collection');
+    const deleteCollectionConfirmBtn = document.getElementById('confirm-delete-collection');
+    const deleteCollectionMessageEl = document.getElementById('delete-collection-modal-message');
+
+    const closeIfTop = (modalToClose) => {
+      if (modalStack.length > 0 && modalStack[modalStack.length - 1].modal === modalToClose) {
+        closeTopModal();
+      }
+    };
+
+    if (newCollectionCloseBtn && newCollectionModal) {
+      newCollectionCloseBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        newCollectionConfirmBtn?.click();
-      }
-    });
-  }
+        e.stopPropagation();
+        closeIfTop(newCollectionModal);
+      });
+    }
 
-  if (deleteColorCloseBtn && deleteColorModal) {
-    deleteColorCloseBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      closeIfTop(deleteColorModal);
-    });
-  }
+    if (newCollectionBackdrop && newCollectionModal) {
+      newCollectionBackdrop.addEventListener('click', (e) => {
+        if (e.target === newCollectionBackdrop) {
+          closeIfTop(newCollectionModal);
+        }
+      });
+    }
 
-  if (deleteColorBackdrop && deleteColorModal) {
-    deleteColorBackdrop.addEventListener('click', (e) => {
-      if (e.target === deleteColorBackdrop) {
-        closeIfTop(deleteColorModal);
-      }
-    });
-  }
+    if (newCollectionCancelBtn && newCollectionModal) {
+      newCollectionCancelBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeIfTop(newCollectionModal);
+      });
+    }
 
-  if (deleteColorCancelBtn && deleteColorModal) {
-    deleteColorCancelBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      closeIfTop(deleteColorModal);
-    });
-  }
+    if (newCollectionNameInput) {
+      newCollectionNameInput.addEventListener('input', updateNewCollectionConfirmState);
+    }
 
-  if (deleteColorConfirmBtn) {
-    deleteColorConfirmBtn.addEventListener('click', () => {
-      if (!pendingCollectionsDeleteAction || pendingCollectionsDeleteAction.type !== 'color') return;
-      const { collectionId, colorId } = pendingCollectionsDeleteAction;
-      const data = getCollections();
-      const collection = data.collections.find(c => c.id === collectionId);
-      if (!collection) return;
+    updateNewCollectionConfirmState();
 
-      try {
-        hideAllTooltips();
-      } catch (error) {
-        // ignore
-      }
-
-      collection.colors = collection.colors.filter(c => c.id !== colorId);
-      saveCollections(data);
-      renderCollections();
-
-      appToast.info('Color deleted');
-      closeIfTop(deleteColorModal);
-    });
-  }
-
-  if (deleteCollectionCloseBtn && deleteCollectionModal) {
-    deleteCollectionCloseBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      closeIfTop(deleteCollectionModal);
-    });
-  }
-
-  if (deleteCollectionBackdrop && deleteCollectionModal) {
-    deleteCollectionBackdrop.addEventListener('click', (e) => {
-      if (e.target === deleteCollectionBackdrop) {
-        closeIfTop(deleteCollectionModal);
-      }
-    });
-  }
-
-  if (deleteCollectionCancelBtn && deleteCollectionModal) {
-    deleteCollectionCancelBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      closeIfTop(deleteCollectionModal);
-    });
-  }
-
-  if (deleteCollectionConfirmBtn) {
-    deleteCollectionConfirmBtn.addEventListener('click', () => {
-      if (!pendingCollectionsDeleteAction || pendingCollectionsDeleteAction.type !== 'collection') return;
-      const { collectionId } = pendingCollectionsDeleteAction;
-      const data = getCollections();
-
-      try {
-        hideAllTooltips();
-      } catch (error) {
-        // ignore
-      }
-
-      data.collections = data.collections.filter(c => c && c.id && c.id !== collectionId);
-      saveCollections(data);
-      renderCollections();
-      updateAddColorButtonText();
-
-      appToast.info('Collection deleted');
-      closeIfTop(deleteCollectionModal);
-    });
-  }
-
-  return {
-    openNewCollectionModal: (returnFocusEl) => {
-      if (newCollectionErrorEl) {
-        const span = newCollectionErrorEl.querySelector('span');
-        if (span) span.textContent = '';
-        newCollectionErrorEl.classList.remove('is-visible');
-      }
-      if (newCollectionNameInput) newCollectionNameInput.value = '';
-      updateNewCollectionConfirmState();
-
-      openProgrammaticModal(newCollectionModal, newCollectionBackdrop, {
-        focusEl: newCollectionNameInput || newCollectionCloseBtn,
-        returnFocusEl,
-        onClose: () => {
+    if (newCollectionConfirmBtn) {
+      newCollectionConfirmBtn.addEventListener('click', () => {
+        const name = (newCollectionNameInput?.value || '').trim();
+        if (!name) {
           if (newCollectionErrorEl) {
             const span = newCollectionErrorEl.querySelector('span');
             if (span) span.textContent = '';
             newCollectionErrorEl.classList.remove('is-visible');
           }
+          return;
         }
-      });
-      requestAnimationFrame(() => {
-        if (newCollectionNameInput) {
-          newCollectionNameInput.focus();
+
+        try {
+          const data = getCollections();
+          const newCollection = {
+            id: generateId(),
+            name,
+            createdAt: new Date().toISOString(),
+            colors: []
+          };
+
+          // If a pending color was stored (user clicked Add Current Color with no collections),
+          // auto-add it to the newly created collection
+          if (window.__pendingAddColor) {
+            let rawUserInput = window.__pendingAddColor;
+            if (/^[0-9A-Fa-f]{6}$/.test(rawUserInput)) {
+              rawUserInput = '#' + rawUserInput;
+            }
+            const processedColor = parseRgbInput(rawUserInput);
+            const colorName = getAutoColorName(processedColor);
+            let currentBaseColor;
+            try {
+              currentBaseColor = new Color(processedColor).toString({ format: "hex" });
+            } catch (e) {
+              if (!processedColor.startsWith('#') && /^[0-9A-Fa-f]{6}$/.test(processedColor)) {
+                currentBaseColor = '#' + processedColor;
+              }
+            }
+            if (currentBaseColor) {
+              const resolved = resolveColorForCollection(window.__pendingAddColor);
+              if (resolved) {
+                const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
+                const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
+                newCollection.colors.push({
+                  id: generateId(),
+                  name: colorName,
+                  base: currentBaseColor,
+                  name: resolved.name,
+                  base: resolved.hex,
+                  vibrancy: parseInt(currentVibrancy, 10),
+                  defaultMode: currentDefaultMode
+                });
+              }
+              window.__pendingAddColor = null;
+            }
+
+            data.collections.push(newCollection);
+
+            // Set the newly created collection as active
+            setActiveCollectionId(newCollection.id);
+
+            saveCollections(data);
+            renderCollections();
+            updateAddColorButtonText();
+
+            appToast.success('Collection created successfully!');
+
+            document.getElementById('collections-section').scrollIntoView({ behavior: 'smooth' });
+            closeIfTop(newCollectionModal);
+          } catch (error) {
+            if (newCollectionErrorEl) {
+              const span = newCollectionErrorEl.querySelector('span');
+              if (span) span.textContent = 'There was an error creating your collection. Please try again.';
+              newCollectionErrorEl.classList.add('is-visible');
+            }
+          }
+        });
+    }
+
+    if (newCollectionNameInput) {
+      newCollectionNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          newCollectionConfirmBtn?.click();
         }
-      });
-    },
-    openDeleteColorModal: ({ message, collectionId, colorId, returnFocusEl }) => {
-      pendingCollectionsDeleteAction = { type: 'color', collectionId, colorId };
-      if (deleteColorMessageEl) deleteColorMessageEl.textContent = message;
-
-      openProgrammaticModal(deleteColorModal, deleteColorBackdrop, {
-        focusEl: deleteColorConfirmBtn || deleteColorCloseBtn,
-        returnFocusEl
-      });
-    },
-    openDeleteCollectionModal: ({ message, collectionId, returnFocusEl }) => {
-      pendingCollectionsDeleteAction = { type: 'collection', collectionId };
-      if (deleteCollectionMessageEl) deleteCollectionMessageEl.textContent = message;
-
-      openProgrammaticModal(deleteCollectionModal, deleteCollectionBackdrop, {
-        focusEl: deleteCollectionConfirmBtn || deleteCollectionCloseBtn,
-        returnFocusEl
       });
     }
-  };
-}
+
+    if (deleteColorCloseBtn && deleteColorModal) {
+      deleteColorCloseBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeIfTop(deleteColorModal);
+      });
+    }
+
+    if (deleteColorBackdrop && deleteColorModal) {
+      deleteColorBackdrop.addEventListener('click', (e) => {
+        if (e.target === deleteColorBackdrop) {
+          closeIfTop(deleteColorModal);
+        }
+      });
+    }
+
+    if (deleteColorCancelBtn && deleteColorModal) {
+      deleteColorCancelBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeIfTop(deleteColorModal);
+      });
+    }
+
+    if (deleteColorConfirmBtn) {
+      deleteColorConfirmBtn.addEventListener('click', () => {
+        if (!pendingCollectionsDeleteAction || pendingCollectionsDeleteAction.type !== 'color') return;
+        const { collectionId, colorId } = pendingCollectionsDeleteAction;
+        const data = getCollections();
+        const collection = data.collections.find(c => c.id === collectionId);
+        if (!collection) return;
+
+        try {
+          hideAllTooltips();
+        } catch (error) {
+          // ignore
+        }
+
+        collection.colors = collection.colors.filter(c => c.id !== colorId);
+        saveCollections(data);
+        renderCollections();
+
+        appToast.info('Color deleted');
+        closeIfTop(deleteColorModal);
+      });
+    }
+
+    if (deleteCollectionCloseBtn && deleteCollectionModal) {
+      deleteCollectionCloseBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeIfTop(deleteCollectionModal);
+      });
+    }
+
+    if (deleteCollectionBackdrop && deleteCollectionModal) {
+      deleteCollectionBackdrop.addEventListener('click', (e) => {
+        if (e.target === deleteCollectionBackdrop) {
+          closeIfTop(deleteCollectionModal);
+        }
+      });
+    }
+
+    if (deleteCollectionCancelBtn && deleteCollectionModal) {
+      deleteCollectionCancelBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeIfTop(deleteCollectionModal);
+      });
+    }
+
+    if (deleteCollectionConfirmBtn) {
+      deleteCollectionConfirmBtn.addEventListener('click', () => {
+        if (!pendingCollectionsDeleteAction || pendingCollectionsDeleteAction.type !== 'collection') return;
+        const { collectionId } = pendingCollectionsDeleteAction;
+        const data = getCollections();
+
+        try {
+          hideAllTooltips();
+        } catch (error) {
+          // ignore
+        }
+
+        data.collections = data.collections.filter(c => c && c.id && c.id !== collectionId);
+        saveCollections(data);
+        renderCollections();
+        updateAddColorButtonText();
+
+        appToast.info('Collection deleted');
+        closeIfTop(deleteCollectionModal);
+      });
+    }
+
+    return {
+      openNewCollectionModal: (returnFocusEl) => {
+        if (newCollectionErrorEl) {
+          const span = newCollectionErrorEl.querySelector('span');
+          if (span) span.textContent = '';
+          newCollectionErrorEl.classList.remove('is-visible');
+        }
+        if (newCollectionNameInput) newCollectionNameInput.value = '';
+        updateNewCollectionConfirmState();
+
+        openProgrammaticModal(newCollectionModal, newCollectionBackdrop, {
+          focusEl: newCollectionNameInput || newCollectionCloseBtn,
+          returnFocusEl,
+          onClose: () => {
+            if (newCollectionErrorEl) {
+              const span = newCollectionErrorEl.querySelector('span');
+              if (span) span.textContent = '';
+              newCollectionErrorEl.classList.remove('is-visible');
+            }
+          }
+        });
+        requestAnimationFrame(() => {
+          if (newCollectionNameInput) {
+            newCollectionNameInput.focus();
+          }
+        });
+      },
+      openDeleteColorModal: ({ message, collectionId, colorId, returnFocusEl }) => {
+        pendingCollectionsDeleteAction = { type: 'color', collectionId, colorId };
+        if (deleteColorMessageEl) deleteColorMessageEl.textContent = message;
+
+        openProgrammaticModal(deleteColorModal, deleteColorBackdrop, {
+          focusEl: deleteColorConfirmBtn || deleteColorCloseBtn,
+          returnFocusEl
+        });
+      },
+      openDeleteCollectionModal: ({ message, collectionId, returnFocusEl }) => {
+        pendingCollectionsDeleteAction = { type: 'collection', collectionId };
+        if (deleteCollectionMessageEl) deleteCollectionMessageEl.textContent = message;
+
+        openProgrammaticModal(deleteCollectionModal, deleteCollectionBackdrop, {
+          focusEl: deleteCollectionConfirmBtn || deleteCollectionCloseBtn,
+          returnFocusEl
+        });
+      }
+    };
+  }
 
   // ntc.js will be used for color name resolution when needed
 
@@ -2196,7 +2225,7 @@ function initCollectionsCrudModals() {
 
   // Initialize import modal if elements exist
   if (importModal && importModalBackdrop && openImportModalBtn && closeImportModalBtn &&
-      fileInput && importTextarea && importFromTextBtn && importErrorEl) {
+    fileInput && importTextarea && importFromTextBtn && importErrorEl) {
 
     const setImportError = (message) => {
       const span = importErrorEl.querySelector('span');
@@ -2405,7 +2434,7 @@ function initCollectionsCrudModals() {
     } catch (error) {
       console.error('Import error:', error);
       const msg = 'Error reading or parsing the JSON. Please ensure it is a valid file.\n\n' +
-                  'If you are importing a backup file, please ensure it includes the complete JSON data.';
+        'If you are importing a backup file, please ensure it includes the complete JSON data.';
       const span = importErrorEl?.querySelector('span');
       if (importErrorEl && span) {
         span.textContent = msg;
@@ -2449,6 +2478,19 @@ function initCollectionsCrudModals() {
     }
   }
 
+  // Resolve and normalize user color input to a 6-digit #rrggbb hex + name for collections
+  function resolveColorForCollection(rawInput) {
+    const processedColor = normalizeColorInput(rawInput);
+    try {
+      const parsed = new Color(processedColor);
+      const opaque = parsed.alpha < 1 ? new Color('srgb', parsed.to('srgb').coords) : parsed;
+      const normalizedHex = opaque.toString({ format: 'hex', collapse: false }).toLowerCase();
+      return { hex: normalizedHex, name: getAutoColorName(normalizedHex) };
+    } catch (e) {
+      return null;
+    }
+  }
+
   // ---- Add Color Shortcut Button Listener ----
   const addColorShortcutBtn = document.getElementById('add-color-shortcut-btn');
   if (addColorShortcutBtn) {
@@ -2474,6 +2516,8 @@ function initCollectionsCrudModals() {
         ? validCollections.find(c => c.id === activeCollectionId)
         : validCollections[0];
       let rawUserInput = document.getElementById('colorInput').value.trim();
+      const rawUserInput = document.getElementById('colorInput').value.trim();
+      const resolved = resolveColorForCollection(rawUserInput);
 
       // Handle hex values that might be missing the # prefix
       if (/^[0-9A-Fa-f]{6}$/.test(rawUserInput)) {
@@ -2490,37 +2534,45 @@ function initCollectionsCrudModals() {
         // If parsing fails, try adding # prefix if it's missing
         if (!processedColor.startsWith('#') && /^[0-9A-Fa-f]{6}$/.test(processedColor)) {
           currentBaseColor = '#' + processedColor;
-        } else {
-          // If we still can't parse it, show an error and return
-          showToast('Invalid color format. Please use a valid color name, hex, rgb, or hsl value.');
-          return;
-        }
-      }
+          if (!resolved) {
+            const msg = 'Invalid color format. Please use a valid color name, hex, rgb, or hsl value.';
+            if (window.appToast?.error) {
+              window.appToast.error(msg);
+            } else {
+              // If we still can't parse it, show an error and return
+              showToast('Invalid color format. Please use a valid color name, hex, rgb, or hsl value.');
+              return;
+              showToast(msg, addColorShortcutBtn);
+            }
+            return;
+          }
 
-      const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
-      const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
+          const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
+          const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
 
-      collection.colors.push({
-        id: generateId(),
-        name: colorName,
-        base: currentBaseColor, // Save the consistent hex value
-        vibrancy: parseInt(currentVibrancy, 10),
-        defaultMode: currentDefaultMode
-      });
-      saveCollections(data);
-      renderCollections();
+          collection.colors.push({
+            id: generateId(),
+            name: colorName,
+            base: currentBaseColor, // Save the consistent hex value
+            name: resolved.name,
+            base: resolved.hex, // Save the normalized 6-digit hex value
+            vibrancy: parseInt(currentVibrancy, 10),
+            defaultMode: currentDefaultMode
+          });
+          saveCollections(data);
+          renderCollections();
 
-      // Truncate collection name if needed
-      const displayName = collection.name.length > 30
-        ? collection.name.substring(0, 30) + '...'
-        : collection.name;
+          // Truncate collection name if needed
+          const displayName = collection.name.length > 30
+            ? collection.name.substring(0, 30) + '...'
+            : collection.name;
 
-      if (window.appToast) {
-        window.appToast.success(`Color added to collection "${displayName}"`);
-      } else if (window.showAppToast) {
-        window.showAppToast(`Color added to collection "${displayName}"`);
-      }
-    });
+          if (window.appToast) {
+            window.appToast.success(`Color added to collection "${displayName}"`);
+          } else if (window.showAppToast) {
+            window.showAppToast(`Color added to collection "${displayName}"`);
+          }
+        });
   }
 
   // Handle clicks inside the collections container (delegated events)
@@ -2535,6 +2587,8 @@ function initCollectionsCrudModals() {
       // Add Current Color to Collection
       if (e.target.classList.contains('btn-add-color')) {
         let rawUserInput = document.getElementById('colorInput').value.trim();
+        const rawUserInput = document.getElementById('colorInput').value.trim();
+        const resolved = resolveColorForCollection(rawUserInput);
 
         // Handle hex values that might be missing the # prefix
         if (/^[0-9A-Fa-f]{6}$/.test(rawUserInput)) {
@@ -2551,250 +2605,258 @@ function initCollectionsCrudModals() {
           // If parsing fails, try adding # prefix if it's missing
           if (!processedColor.startsWith('#') && /^[0-9A-Fa-f]{6}$/.test(processedColor)) {
             currentBaseColor = '#' + processedColor;
-          } else {
-            // If we still can't parse it, show an error and return
-            showToast('Invalid color format. Please use a valid color name, hex, rgb, or hsl value.');
-            return;
-          }
-        }
+            if (!resolved) {
+              const msg = 'Invalid color format. Please use a valid color name, hex, rgb, or hsl value.';
+              if (window.appToast?.error) {
+                window.appToast.error(msg);
+              } else {
+                // If we still can't parse it, show an error and return
+                showToast('Invalid color format. Please use a valid color name, hex, rgb, or hsl value.');
+                return;
+                showToast(msg, e.target);
+              }
+              return;
+            }
 
-        const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
-        const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
+            const currentVibrancy = document.getElementById('vibrancy-boost-select').value;
+            const currentDefaultMode = document.getElementById('defaultRampToggle').checked ? 'dark' : 'light';
 
-        const newColor = {
-          id: `color-${Date.now()}`,
-          name: colorName,
-          base: currentBaseColor,
-          vibrancy: currentVibrancy,
-          defaultMode: currentDefaultMode,
-        };
+            const newColor = {
+              id: `color-${Date.now()}`,
+              name: colorName,
+              base: currentBaseColor,
+              name: resolved.name,
+              base: resolved.hex,
+              vibrancy: currentVibrancy,
+              defaultMode: currentDefaultMode,
+            };
 
-        collection.colors.push(newColor);
-        saveCollections(data);
-        renderCollections();
-
-        // Truncate collection name if needed
-        const displayName = collection.name.length > 30
-          ? collection.name.substring(0, 30) + '...'
-          : collection.name;
-
-        if (window.appToast) {
-          window.appToast.success(`Color added to "${displayName}"`);
-        } else if (window.showAppToast) {
-          window.showAppToast(`Color added to "${displayName}"`);
-        }
-      }
-
-      // --- In-context Editing ---
-
-      const startEditing = (element, onSave) => {
-        if (typeof hideAllTooltips === 'function') hideAllTooltips();
-
-        // For collection names, get text from the span to avoid including icon
-        // Prefer the data-full-name attribute if available (for truncated names)
-        const nameTextSpan = element.querySelector('.collection-name-text');
-        const currentName = nameTextSpan
-          ? (nameTextSpan.dataset.fullName || nameTextSpan.textContent.trim())
-          : element.textContent.trim();
-
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = currentName;
-        input.className = 'edit-name-input'; // For styling
-
-        element.replaceWith(input);
-        input.focus();
-        input.select();
-
-        const save = () => {
-          const newName = input.value.trim();
-          if (newName && newName !== currentName) {
-            onSave(newName);
-          } else {
-            renderCollections(); // Re-render to cancel if name is unchanged or empty
-          }
-        };
-
-        input.addEventListener('blur', save);
-        input.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') {
-            save();
-          } else if (event.key === 'Escape') {
-            renderCollections(); // Cancel edit
-          }
-        });
-      };
-
-      // Edit Collection Name - handle both direct clicks and icon clicks
-      const collectionNameEl = e.target.closest('.collection-name') ||
-                             (e.target.classList.contains('icon-edit') && e.target.closest('h3'));
-      if (collectionNameEl) {
-        const targetEl = collectionNameEl.classList.contains('collection-name') ?
-                       collectionNameEl :
-                       collectionNameEl.querySelector('.collection-name');
-
-        if (targetEl) {
-          startEditing(targetEl, (newName) => {
-            collection.name = newName;
+            collection.colors.push(newColor);
             saveCollections(data);
             renderCollections();
-          });
-        }
-      }
 
-      // Edit Color Name - handle both direct clicks and icon clicks
-      const colorNameEl = e.target.closest('.collection-color-name') ||
-                        (e.target.classList.contains('icon-edit') && e.target.closest('.color-item-header'));
-      if (colorNameEl) {
-        const colorItem = colorNameEl.closest('.collection-color-item');
-        const targetEl = colorNameEl.classList.contains('collection-color-name') ?
-                       colorNameEl :
-                       colorNameEl.querySelector('.collection-color-name');
+            // Truncate collection name if needed
+            const displayName = collection.name.length > 30
+              ? collection.name.substring(0, 30) + '...'
+              : collection.name;
 
-        if (colorItem && targetEl) {
-          const colorId = colorItem.dataset.colorId;
-          const colorToEdit = collection.colors.find(c => c.id === colorId);
+            if (window.appToast) {
+              window.appToast.success(`Color added to "${displayName}"`);
+            } else if (window.showAppToast) {
+              window.showAppToast(`Color added to "${displayName}"`);
+            }
+          }
 
-          if (colorToEdit) {
-            startEditing(targetEl, (newName) => {
-              colorToEdit.name = newName;
-              saveCollections(data);
-              renderCollections();
+          // --- In-context Editing ---
+
+          const startEditing = (element, onSave) => {
+            if (typeof hideAllTooltips === 'function') hideAllTooltips();
+
+            // For collection names, get text from the span to avoid including icon
+            // Prefer the data-full-name attribute if available (for truncated names)
+            const nameTextSpan = element.querySelector('.collection-name-text');
+            const currentName = nameTextSpan
+              ? (nameTextSpan.dataset.fullName || nameTextSpan.textContent.trim())
+              : element.textContent.trim();
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentName;
+            input.className = 'edit-name-input'; // For styling
+
+            element.replaceWith(input);
+            input.focus();
+            input.select();
+
+            const save = () => {
+              const newName = input.value.trim();
+              if (newName && newName !== currentName) {
+                onSave(newName);
+              } else {
+                renderCollections(); // Re-render to cancel if name is unchanged or empty
+              }
+            };
+
+            input.addEventListener('blur', save);
+            input.addEventListener('keydown', (event) => {
+              if (event.key === 'Enter') {
+                save();
+              } else if (event.key === 'Escape') {
+                renderCollections(); // Cancel edit
+              }
             });
-          }
-        }
-      }
+          };
 
-      // Export Collection to JSON
-      if (e.target.classList.contains('btn-export-collection')) {
-        openExportModal(collection);
-      }
+          // Edit Collection Name - handle both direct clicks and icon clicks
+          const collectionNameEl = e.target.closest('.collection-name') ||
+            (e.target.classList.contains('icon-edit') && e.target.closest('h3'));
+          if (collectionNameEl) {
+            const targetEl = collectionNameEl.classList.contains('collection-name') ?
+              collectionNameEl :
+              collectionNameEl.querySelector('.collection-name');
 
-      // Load Color
-      const loadButton = e.target.closest('.btn-load-color');
-      if (loadButton) {
-        const colorItem = loadButton.closest('.collection-color-item');
-        const colorId = colorItem.dataset.colorId;
-        const colorToLoad = collection.colors.find(c => c.id === colorId);
-
-        if (colorToLoad) {
-          document.getElementById('colorInput').value = colorToLoad.base;
-          document.getElementById('vibrancy-boost-select').value = colorToLoad.vibrancy;
-          document.getElementById('defaultRampToggle').checked = (colorToLoad.defaultMode === 'dark');
-          updateAll();
-        }
-      }
-
-      // Copy Collection URL
-      const copyUrlButton = e.target.closest('.btn-copy-collection-url');
-      if (copyUrlButton) {
-        const collectionId = copyUrlButton.closest('.collection-item')?.dataset.collectionId;
-        const data = getCollections();
-        const collection = data.collections.find(c => c.id === collectionId);
-        if (collection) {
-          const baseUrl = window.location.origin + window.location.pathname;
-          const encoded = LZString.compressToEncodedURIComponent(serializeCollectionMinimal(collection));
-          const shareUrl = `${baseUrl}?collection=${encoded}`;
-          navigator.clipboard.writeText(shareUrl).then(() => {
-            appToast.success('Collection URL copied to clipboard!');
-          }).catch(() => {
-            appToast.error('Failed to copy URL');
-          });
-        }
-      }
-
-      // Activate Collection
-      const activateButton = e.target.closest('.btn-activate-collection');
-      if (activateButton) {
-        const collectionId = activateButton.dataset.collectionId;
-        const data = getCollections();
-        const collection = data.collections.find(c => c.id === collectionId);
-        if (collection) {
-          // Remove active state from all collections
-          document.querySelectorAll('.collection-item').forEach(item => {
-            item.classList.remove('active-collection');
-            const badge = item.querySelector('.active-collection-badge');
-            if (badge) badge.remove();
-
-            const checkboxBtn = item.querySelector('.btn-activate-collection');
-            if (checkboxBtn) {
-              checkboxBtn.classList.remove('active');
-              checkboxBtn.setAttribute('title', 'Activate this collection');
-              checkboxBtn.innerHTML = '<i data-lucide="square"></i>';
-            }
-          });
-
-          // Set this collection as active
-          setActiveCollectionId(collectionId);
-
-          // Add active state to clicked collection
-          const targetCollectionItem = activateButton.closest('.collection-item');
-          if (targetCollectionItem) {
-            targetCollectionItem.classList.add('active-collection');
-
-            // Add badge
-            const badge = document.createElement('div');
-            badge.className = 'active-collection-badge';
-            badge.textContent = 'Active collection';
-            targetCollectionItem.insertBefore(badge, targetCollectionItem.firstChild);
-
-            // Update checkbox button and icon
-            activateButton.classList.add('active');
-            activateButton.removeAttribute('title');
-            activateButton.innerHTML = '<i data-lucide="square-check-big"></i>';
-
-            // Recreate Lucide icons
-            if (typeof lucide !== 'undefined') {
-              lucide.createIcons();
-            }
-          }
-
-          // Update Add to Collection button text
-          updateAddColorButtonText();
-
-          // Truncate collection name for toast if needed
-          const displayName = collection.name.length > 30
-            ? collection.name.substring(0, 30) + '...'
-            : collection.name;
-
-          // Show success toast
-          appToast.success(`Active collection: "${displayName}"`);
-        }
-      }
-
-      // Delete Item (Unified Handler)
-      const deleteButton = e.target.closest('.btn-delete');
-      if (deleteButton) {
-        const colorItem = deleteButton.closest('.collection-color-item');
-
-        if (colorItem) {
-          // Get the color name for the confirmation message
-          const colorId = colorItem.dataset.colorId;
-          const colorToDelete = collection.colors.find(c => c.id === colorId);
-
-          if (colorToDelete) {
-            if (window.__collectionsCrudModals?.openDeleteColorModal) {
-              window.__collectionsCrudModals.openDeleteColorModal({
-                message: `Are you sure you want to delete the color "${colorToDelete.name}"? This cannot be undone.`,
-                collectionId,
-                colorId,
-                returnFocusEl: deleteButton
+            if (targetEl) {
+              startEditing(targetEl, (newName) => {
+                collection.name = newName;
+                saveCollections(data);
+                renderCollections();
               });
             }
           }
-        } else {
-          // Delete an entire collection
-          if (window.__collectionsCrudModals?.openDeleteCollectionModal) {
-            window.__collectionsCrudModals.openDeleteCollectionModal({
-              message: `Are you sure you want to delete the "${collection.name}" collection? This cannot be undone.`,
-              collectionId,
-              returnFocusEl: deleteButton
-            });
-          }
-        }
-      }
 
-    });
+          // Edit Color Name - handle both direct clicks and icon clicks
+          const colorNameEl = e.target.closest('.collection-color-name') ||
+            (e.target.classList.contains('icon-edit') && e.target.closest('.color-item-header'));
+          if (colorNameEl) {
+            const colorItem = colorNameEl.closest('.collection-color-item');
+            const targetEl = colorNameEl.classList.contains('collection-color-name') ?
+              colorNameEl :
+              colorNameEl.querySelector('.collection-color-name');
+
+            if (colorItem && targetEl) {
+              const colorId = colorItem.dataset.colorId;
+              const colorToEdit = collection.colors.find(c => c.id === colorId);
+
+              if (colorToEdit) {
+                startEditing(targetEl, (newName) => {
+                  colorToEdit.name = newName;
+                  saveCollections(data);
+                  renderCollections();
+                });
+              }
+            }
+          }
+
+          // Export Collection to JSON
+          if (e.target.classList.contains('btn-export-collection')) {
+            openExportModal(collection);
+          }
+
+          // Load Color
+          const loadButton = e.target.closest('.btn-load-color');
+          if (loadButton) {
+            const colorItem = loadButton.closest('.collection-color-item');
+            const colorId = colorItem.dataset.colorId;
+            const colorToLoad = collection.colors.find(c => c.id === colorId);
+
+            if (colorToLoad) {
+              document.getElementById('colorInput').value = colorToLoad.base;
+              document.getElementById('vibrancy-boost-select').value = colorToLoad.vibrancy;
+              document.getElementById('defaultRampToggle').checked = (colorToLoad.defaultMode === 'dark');
+              updateAll();
+            }
+          }
+
+          // Copy Collection URL
+          const copyUrlButton = e.target.closest('.btn-copy-collection-url');
+          if (copyUrlButton) {
+            const collectionId = copyUrlButton.closest('.collection-item')?.dataset.collectionId;
+            const data = getCollections();
+            const collection = data.collections.find(c => c.id === collectionId);
+            if (collection) {
+              const baseUrl = window.location.origin + window.location.pathname;
+              const encoded = LZString.compressToEncodedURIComponent(serializeCollectionMinimal(collection));
+              const shareUrl = `${baseUrl}?collection=${encoded}`;
+              navigator.clipboard.writeText(shareUrl).then(() => {
+                appToast.success('Collection URL copied to clipboard!');
+              }).catch(() => {
+                appToast.error('Failed to copy URL');
+              });
+            }
+          }
+
+          // Activate Collection
+          const activateButton = e.target.closest('.btn-activate-collection');
+          if (activateButton) {
+            const collectionId = activateButton.dataset.collectionId;
+            const data = getCollections();
+            const collection = data.collections.find(c => c.id === collectionId);
+            if (collection) {
+              // Remove active state from all collections
+              document.querySelectorAll('.collection-item').forEach(item => {
+                item.classList.remove('active-collection');
+                const badge = item.querySelector('.active-collection-badge');
+                if (badge) badge.remove();
+
+                const checkboxBtn = item.querySelector('.btn-activate-collection');
+                if (checkboxBtn) {
+                  checkboxBtn.classList.remove('active');
+                  checkboxBtn.setAttribute('title', 'Activate this collection');
+                  checkboxBtn.innerHTML = '<i data-lucide="square"></i>';
+                }
+              });
+
+              // Set this collection as active
+              setActiveCollectionId(collectionId);
+
+              // Add active state to clicked collection
+              const targetCollectionItem = activateButton.closest('.collection-item');
+              if (targetCollectionItem) {
+                targetCollectionItem.classList.add('active-collection');
+
+                // Add badge
+                const badge = document.createElement('div');
+                badge.className = 'active-collection-badge';
+                badge.textContent = 'Active collection';
+                targetCollectionItem.insertBefore(badge, targetCollectionItem.firstChild);
+
+                // Update checkbox button and icon
+                activateButton.classList.add('active');
+                activateButton.removeAttribute('title');
+                activateButton.innerHTML = '<i data-lucide="square-check-big"></i>';
+
+                // Recreate Lucide icons
+                if (typeof lucide !== 'undefined') {
+                  lucide.createIcons();
+                }
+              }
+
+              // Update Add to Collection button text
+              updateAddColorButtonText();
+
+              // Truncate collection name for toast if needed
+              const displayName = collection.name.length > 30
+                ? collection.name.substring(0, 30) + '...'
+                : collection.name;
+
+              // Show success toast
+              appToast.success(`Active collection: "${displayName}"`);
+            }
+          }
+
+          // Delete Item (Unified Handler)
+          const deleteButton = e.target.closest('.btn-delete');
+          if (deleteButton) {
+            const colorItem = deleteButton.closest('.collection-color-item');
+
+            if (colorItem) {
+              // Get the color name for the confirmation message
+              const colorId = colorItem.dataset.colorId;
+              const colorToDelete = collection.colors.find(c => c.id === colorId);
+
+              if (colorToDelete) {
+                if (window.__collectionsCrudModals?.openDeleteColorModal) {
+                  window.__collectionsCrudModals.openDeleteColorModal({
+                    message: `Are you sure you want to delete the color "${colorToDelete.name}"? This cannot be undone.`,
+                    collectionId,
+                    colorId,
+                    returnFocusEl: deleteButton
+                  });
+                }
+              }
+            } else {
+              // Delete an entire collection
+              if (window.__collectionsCrudModals?.openDeleteCollectionModal) {
+                window.__collectionsCrudModals.openDeleteCollectionModal({
+                  message: `Are you sure you want to delete the "${collection.name}" collection? This cannot be undone.`,
+                  collectionId,
+                  returnFocusEl: deleteButton
+                });
+              }
+            }
+          }
+
+        });
 
     collectionsContainer.addEventListener('keydown', e => {
       if (e.key === 'Enter' && (e.target.classList.contains('collection-color-name') || e.target.classList.contains('collection-name'))) {
