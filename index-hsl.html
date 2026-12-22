@@ -3,9 +3,10 @@
 
 <head>
 	<!-- ✅ Basic SEO -->
-	<title>Color Ramp - HSL Color space - Create 100% accessible color ramps in less than 5 seconds, no BS. Not even Claude can do it this fast! 😎</title>
+	<title>Color Ramp - HSL Color space - Create 100% accessible color ramps in less than 5 seconds, no BS. Not even
+		Claude can do it this fast! 😎</title>
 	<meta name="description"
-		content="Create accessible, WCAG-compliant color ramps in less than 5 seconds — no BS. Then import them into Figma and design with precision and confidence.">
+		content="Create 100% accessible, WCAG-compliant color ramps in less than 5 seconds, no BS. Then import the color ramps into Figma and design with precision and confidence.">
 	<meta name="keywords"
 		content="color ramp generator, color ramp, color generator, color scale, color palette, color harmony, color accessibility, color ramps, accessible colors, color contrast, WCAG, design system color ramps, OKLCH color ramps, HSL color ramps">
 	<meta name="author" content="Ricardo Zea - Senior Web & Product Designer">
@@ -102,7 +103,8 @@
 			</div>
 		</div>
 
-		<div id="accessibility-banner" class="accessibility-banner">Oh dang! There's a shade that failed accessibility 😐, sorry! <a href="#" id="report-link">Please send me a report.</a></div>
+		<div id="accessibility-banner" class="accessibility-banner">Oh dang! There's a shade that failed accessibility
+			😐, sorry! <a href="#" id="report-link">Please send me a report.</a></div>
 
 		<div class="toggle-container">
 			<span class="toggle-label" id="defaultRampModeLabel">Default Ramp Mode:</span>
@@ -132,7 +134,8 @@
 		<section id="collections-section" class="container collections-container">
 			<div class="collections-header-main">
 				<h2><img src="images/color-ramp-icon-color.svg" alt="Color Ramp Icon" class="icon">My Ramps
-					<span>(HSL)</span></h2>
+					<span>(HSL)</span>
+				</h2>
 				<div class="collections-header-actions">
 					<button id="import-collections-btn" class="btn-base"><i data-lucide="file-down"
 							class="icon"></i>Import Collections</button>
@@ -151,7 +154,8 @@
 
 	<!-- New Collection Modal -->
 	<div id="new-collection-modal-backdrop" class="modal-backdrop"></div>
-	<div id="new-collection-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="new-collection-modal-title">
+	<div id="new-collection-modal" class="modal" role="dialog" aria-modal="true"
+		aria-labelledby="new-collection-modal-title">
 		<button id="close-new-collection-modal" class="modal-close-btn" aria-label="Close modal">
 			<i data-lucide="x"></i>
 		</button>
@@ -173,7 +177,8 @@
 
 	<!-- Delete Color Modal -->
 	<div id="delete-color-modal-backdrop" class="modal-backdrop"></div>
-	<div id="delete-color-modal" class="modal modal--destructive" role="dialog" aria-modal="true" aria-labelledby="delete-color-modal-title">
+	<div id="delete-color-modal" class="modal modal--destructive" role="dialog" aria-modal="true"
+		aria-labelledby="delete-color-modal-title">
 		<button id="close-delete-color-modal" class="modal-close-btn" aria-label="Close modal">
 			<i data-lucide="x"></i>
 		</button>
@@ -189,7 +194,8 @@
 
 	<!-- Delete Collection Modal -->
 	<div id="delete-collection-modal-backdrop" class="modal-backdrop"></div>
-	<div id="delete-collection-modal" class="modal modal--destructive" role="dialog" aria-modal="true" aria-labelledby="delete-collection-modal-title">
+	<div id="delete-collection-modal" class="modal modal--destructive" role="dialog" aria-modal="true"
+		aria-labelledby="delete-collection-modal-title">
 		<button id="close-delete-collection-modal" class="modal-close-btn" aria-label="Close modal">
 			<i data-lucide="x"></i>
 		</button>
@@ -197,7 +203,8 @@
 		<div class="modal-content">
 			<p id="delete-collection-modal-message"></p>
 			<div class="modal-actions">
-				<button id="confirm-delete-collection" class="btn-base btn-secondary" type="button">Delete Collection</button>
+				<button id="confirm-delete-collection" class="btn-base btn-secondary" type="button">Delete
+					Collection</button>
 				<button id="cancel-delete-collection" class="btn-base" type="button">Cancel</button>
 			</div>
 		</div>
@@ -212,14 +219,17 @@
 		</button>
 		<h2 id="import-modal-title"><i data-lucide="file-down" class="icon"></i>Import Collections (JSON)</h2>
 		<div class="modal-content">
-			<label for="import-file-input" class="btn-base import-file-button" tabindex="0" role="button" aria-label="Upload JSON File"><i data-lucide="arrow-up-to-line" class="icon"></i>Upload JSON File</label>
+			<label for="import-file-input" class="btn-base import-file-button" tabindex="0" role="button"
+				aria-label="Upload JSON File"><i data-lucide="arrow-up-to-line" class="icon"></i>Upload JSON
+				File</label>
 			<input type="file" id="import-file-input" accept=".json,.txt" style="display: none;">
 			<p>Or paste your JSON code below:</p>
 			<textarea id="import-json-textarea" placeholder="Paste your exported JSON here…"></textarea>
 			<div id="import-modal-error" class="modal-inline-error" role="alert" aria-live="polite">
 				<span></span>
 			</div>
-			<button id="import-from-textarea-btn" class="btn-base btn-color"><i data-lucide="file-down" class="icon"></i>Import from code above</button>
+			<button id="import-from-textarea-btn" class="btn-base btn-color"><i data-lucide="file-down"
+					class="icon"></i>Import from code above</button>
 		</div>
 	</div>
 
