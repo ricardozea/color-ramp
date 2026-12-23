@@ -509,6 +509,14 @@ document.addEventListener('DOMContentLoaded', () => {
     this.select();
   });
 
+  // Add current color to active collection when pressing Enter while focused on colorInput
+  colorInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.repeat && document.activeElement === colorInput) {
+      e.preventDefault();
+      addColorToCollection();
+    }
+  });
+
   // Set up color swatch click handlers
   const colorSwatches = document.querySelectorAll('.color-swatch');
   colorSwatches.forEach(swatch => {

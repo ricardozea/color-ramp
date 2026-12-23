@@ -2,6 +2,7 @@
 node_modules/
 
 # Local backups / archives
+Designs/
 Files/
 todo.txt
 

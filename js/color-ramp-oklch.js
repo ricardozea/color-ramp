@@ -1014,6 +1014,18 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('defaultRampToggle').checked = (initialRampMode === 'dark');
 
   colorInput.addEventListener('click', (e) => e.target.select());
+
+  // Add current color to active collection when pressing Enter while focused on colorInput
+  colorInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.repeat && document.activeElement === colorInput) {
+      e.preventDefault();
+      const addBtn = document.getElementById('add-color-shortcut-btn');
+      if (addBtn) {
+        addBtn.click();
+      }
+    }
+  });
+
   rampToggle.addEventListener('change', updateAll);
 
   // ---- Collections Logic ----
