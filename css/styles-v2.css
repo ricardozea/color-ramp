@@ -415,18 +415,14 @@ html {
         width: auto;
     }
 
-    /* Metric-adjusted fallback for Atkinson Hyperlegible Next to minimize font-swap CLS */
     /* Metric-adjusted fallbacks to minimize font-swap CLS */
     @font-face {
         font-family: "Atkinson Fallback";
         src: local("Arial"), local("Helvetica Neue"), local("Segoe UI");
         ascent-override: 96%;
         descent-override: 24%;
-        ascent-override: 95%;
-        descent-override: 23%;
         line-gap-override: 0%;
         size-adjust: 102%;
-        size-adjust: 98%;
     }
 
     @font-face {
@@ -435,7 +431,7 @@ html {
         ascent-override: 98%;
         descent-override: 32%;
         line-gap-override: 0%;
-        size-adjust: 95%;
+        size-adjust: 100%;
     }
 
     .color-space-nav {
@@ -731,7 +727,7 @@ html {
 
     /* Keep static Buy Me a Coffee link compact and consistent in top nav */
     .color-space-nav .nav-bmc-button {
-        padding: var(--space-s) var(--space-m);
+        padding: var(--space-s) var(--space-s);
         background-color: #000;
         color: #fff !important;
         font-family: var(--font-cursive);
