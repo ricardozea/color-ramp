@@ -49,18 +49,23 @@
 	<!-- ✅ Canonical URL -->
 	<link rel="canonical" href="https://color-ramp.com">
 
-	<!-- Fonts -->
+	<!-- Fonts (loaded asynchronously to eliminate render-blocking) -->
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link
+	<link rel="preload" as="style"
 		href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,200..800;1,200..800&family=Kalam:wght@300&family=Cookie&display=swap"
-		rel="stylesheet">
+		onload="this.onload=null;this.rel='stylesheet'">
+	<noscript>
+		<link
+			href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,200..800;1,200..800&family=Kalam:wght@300&family=Cookie&display=swap"
+			rel="stylesheet">
+	</noscript>
 
 	<!-- Stylesheets -->
 	<link rel="stylesheet" href="css/styles-v2.css">
 
-	<!-- Icons -->
-	<script src="https://unpkg.com/lucide@latest"></script>
+	<!-- Icons (pinned version with defer to avoid redirect and render-blocking) -->
+	<script src="https://unpkg.com/lucide@1.95.0/dist/umd/lucide.min.js" defer></script>
 
 	<!-- Google tag (gtag.js) -->
 	<script async src="https://www.googletagmanager.com/gtag/js?id=G-BHWLY3QNXH"></script>
@@ -84,9 +89,11 @@
 				<span>Choose your color space:</span>
 				<a href="index-oklch.html" title="OKLCH color space">OKLCH</a>
 				<a href="index-hsl.html" title="HSL color space">HSL</a>
-				<span class="bmc-slot"><script src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button"
-					data-slug="ricardozea" data-color="#000" data-emoji="☕" data-font="Cookie"
-					data-text="Buy me a coffee :)"></script></span>
+				<a href="https://www.buymeacoffee.com/ricardozea" target="_blank" rel="noopener noreferrer"
+					class="bmc-button nav-bmc-button" title="Buy me a coffee">
+					<span aria-hidden="true" style="margin-right: 6px; font-size: 1.1rem;">☕</span>
+					<span>Buy me a coffee :)</span>
+				</a>
 				<button id="toggle-bg-animation" class="toggle-bg-btn" title="Disable background movement"
 					aria-label="Disable background movement">⏸</button>
 			</nav>
@@ -345,15 +352,19 @@
 	<div id="footer-placeholder"></div>
 
 	<!-- Scripts -->
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-	<script src="js/scripts-v2.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+	<script src="js/scripts-v2.js" defer></script>
 	<script src="js/tooltip.js" defer></script>
 	<script src="js/footer-loader.js?v=1.1" defer></script>
 
 	<!-- Lucide Icons Script -->
 	<script>
-		// This is important to render the Lucide icons
-		lucide.createIcons();
+		// Render Lucide icons once deferred lucide.min.js has loaded
+		document.addEventListener('DOMContentLoaded', () => {
+			if (window.lucide && typeof window.lucide.createIcons === 'function') {
+				window.lucide.createIcons();
+			}
+		});
 	</script>
 </body>
 

@@ -255,7 +255,7 @@
     --line-height-body-xs: 1.5;
     --line-height-body-xxs: 1.5;
     --line-height-code: 1.5;
-    --font-main: "Atkinson Hyperlegible Next", sans-serif;
+    --font-main: "Atkinson Hyperlegible Next", "Atkinson Fallback", system-ui, -apple-system, sans-serif;
     --font-script: "Kalam", cursive;
     --font-cursive: "Cookie", cursive;
     --font-mono: monospace;
@@ -413,12 +413,23 @@ footer {
     width: auto;
 }
 
+/* Metric-adjusted fallback for Atkinson Hyperlegible Next to minimize font-swap CLS */
+@font-face {
+    font-family: "Atkinson Fallback";
+    src: local("Arial"), local("Helvetica Neue"), local("Segoe UI");
+    ascent-override: 96%;
+    descent-override: 24%;
+    line-gap-override: 0%;
+    size-adjust: 102%;
+}
+
 .color-space-nav {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
     gap: var(--space-xs);
+    min-height: 44px;
 }
 
 .color-space-nav>span {
@@ -700,14 +711,28 @@ footer {
     width: auto;
 }
 
-/* Reserve space for dynamically injected widgets & icons to prevent CLS */
-.bmc-slot {
-    display: inline-flex;
-    align-items: center;
-    min-height: 42px;
-    min-width: 160px;
+/* Keep static Buy Me a Coffee link compact and consistent in top nav */
+.color-space-nav .nav-bmc-button {
+    padding: var(--space-s) var(--space-m);
+    background-color: #000;
+    color: #fff !important;
+    font-family: var(--font-cursive);
+    font-size: var(--body-l);
+    font-weight: normal;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
+.color-space-nav .nav-bmc-button:hover {
+    background-color: #000;
+}
+
+/* Reserve footer placeholder height to avoid late layout shift on short/mobile viewports */
+#footer-placeholder {
+    min-height: 280px;
+}
+
+/* Reserve space for Lucide icons before JS replaces <i> with <svg> */
 [data-lucide] {
     display: inline-block;
     width: 1em;
