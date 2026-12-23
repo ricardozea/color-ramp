@@ -688,11 +688,31 @@ footer {
     justify-content: center;
     flex-wrap: wrap;
     gap: 1rem;
+    min-height: 48px;
+}
+
+.header-right-controls .product-hunt-badge-link {
+    min-height: 48px;
 }
 
 .header-right-controls .product-hunt-badge-link img {
     height: 48px;
     width: auto;
+}
+
+/* Reserve space for dynamically injected widgets & icons to prevent CLS */
+.bmc-slot {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    min-width: 160px;
+}
+
+[data-lucide] {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
 }
 
 /* ------------------- */
@@ -702,6 +722,7 @@ footer {
 .product-hunt-badge-homepage {
     display: flex;
     justify-content: center;
+    min-height: 54px;
 }
 
 .product-hunt-badge-link {
@@ -744,6 +765,7 @@ footer {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: var(--space-xxs);
+    width: 100%;
     aspect-ratio: 1 / 1;
 }
 
