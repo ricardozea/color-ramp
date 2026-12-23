@@ -196,22 +196,38 @@
 
 /* Numbers */
 :root {
-    --space-xxxl: 2.667rem;          /* 48px */
-    --space-xxl: 2.222rem;           /* 36px */
-    --space-xl: 1.778rem;            /* 28px */
-    --space-l: 1.333rem;             /* 21px */
-    --space-m: 0.889rem;             /* 14px */
-    --space-s: 0.667rem;             /* 10px */
-    --space-xs: 0.444rem;            /* 8px */
-    --space-xxs: 0.222rem;           /* 4px */
-    --space-xxxs: 0.111rem;          /* 2px */
-    --space-xxxxs: 0.056rem;         /* 1px */
-    --space-negative-s: -0.444rem;   /* -8px */
-    --space-negative-m: -0.889rem;   /* -16px */
-    --corner-s: 0.222rem;            /* 4px */
-    --corner-m: 0.444rem;            /* 8px */
-    --corner-ring: 0.667rem;         /* 12px */
-    --corner-l: 0.889rem;            /* 16px */
+    --space-xxxl: 2.667rem;
+    /* 48px */
+    --space-xxl: 2.222rem;
+    /* 36px */
+    --space-xl: 1.778rem;
+    /* 28px */
+    --space-l: 1.333rem;
+    /* 21px */
+    --space-m: 0.889rem;
+    /* 14px */
+    --space-s: 0.667rem;
+    /* 10px */
+    --space-xs: 0.444rem;
+    /* 8px */
+    --space-xxs: 0.222rem;
+    /* 4px */
+    --space-xxxs: 0.111rem;
+    /* 2px */
+    --space-xxxxs: 0.056rem;
+    /* 1px */
+    --space-negative-s: -0.444rem;
+    /* -8px */
+    --space-negative-m: -0.889rem;
+    /* -16px */
+    --corner-s: 0.222rem;
+    /* 4px */
+    --corner-m: 0.444rem;
+    /* 8px */
+    --corner-ring: 0.667rem;
+    /* 12px */
+    --corner-l: 0.889rem;
+    /* 16px */
     --corner-round: 1000px;
 }
 
@@ -429,6 +445,7 @@ footer {
 }
 
 @keyframes glowPulse {
+
     0%,
     100% {
         box-shadow: var(--glow-pulse-shadow-min);
@@ -508,9 +525,12 @@ footer {
 }
 
 @keyframes gradientShift {
-    0%, 100% {
+
+    0%,
+    100% {
         background-position: 0% 50%;
     }
+
     50% {
         background-position: 100% 50%;
     }
@@ -607,6 +627,7 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .button-group .btn:hover,
     .color-space-nav a:hover,
     .toggle-bg-btn:hover,
@@ -654,6 +675,59 @@ footer {
 /* ------------------- */
 /* Color Ramp Grid */
 /* ------------------- */
+
+.hero-ramps-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-l);
+}
+
+.header-right-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.header-right-controls .product-hunt-badge-link img {
+    height: 48px;
+    width: auto;
+}
+
+/* ------------------- */
+/* Product Hunt Badge */
+/* ------------------- */
+
+.product-hunt-badge-homepage {
+    display: flex;
+    justify-content: center;
+}
+
+.product-hunt-badge-link {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+    border-radius: 10px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.product-hunt-badge-link:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+}
+
+.product-hunt-badge-link img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+@media (min-width: 768px) {
+    .product-hunt-badge-homepage {
+        justify-content: flex-end;
+    }
+}
 
 .hero-ramps-container {
     display: flex;
@@ -1402,7 +1476,7 @@ body.homepage .contact-ricardo-modal .disclaimer {
 }
 
 .thank-you-message svg {
-    width:20px;
+    width: 20px;
 }
 
 .success-message {
@@ -1744,13 +1818,16 @@ body.homepage .contact-ricardo-modal .disclaimer {
         transform: translateX(110%) scaleX(0.97);
         opacity: 0;
     }
+
     70% {
         transform: translateX(0) scaleX(1.2);
         opacity: 1;
     }
+
     85% {
         transform: translateX(0) scaleX(0.99);
     }
+
     100% {
         transform: translateX(0) scaleX(1);
         opacity: 1;
@@ -1762,10 +1839,12 @@ body.homepage .contact-ricardo-modal .disclaimer {
         transform: translateX(0) scaleX(1);
         opacity: 1;
     }
+
     35% {
         transform: translateX(0) scaleX(1.2);
         opacity: 1;
     }
+
     100% {
         transform: translateX(130%) scaleX(0.8);
         opacity: 0;
