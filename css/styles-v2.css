@@ -701,12 +701,6 @@ html {
     /* Color Ramp Grid */
     /* ------------------- */
 
-    .hero-ramps-column {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-l);
-    }
-
     .header-right-controls {
         display: flex;
         align-items: center;
@@ -758,12 +752,6 @@ html {
     /* Product Hunt Badge */
     /* ------------------- */
 
-    .product-hunt-badge-homepage {
-        display: flex;
-        justify-content: center;
-        min-height: 54px;
-    }
-
     .product-hunt-badge-link {
         display: inline-flex;
         align-items: center;
@@ -781,12 +769,6 @@ html {
         display: block;
         max-width: 100%;
         height: auto;
-    }
-
-    @media (min-width: 768px) {
-        .product-hunt-badge-homepage {
-            justify-content: flex-end;
-        }
     }
 
     .hero-ramps-container {
